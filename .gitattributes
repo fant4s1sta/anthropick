@@ -1,0 +1,6 @@
+* text=auto
+.githooks/* text eol=lf
+.gitmessage text eol=lf
+*.png binary
+*.woff2 binary
+FONT-LICENSE.txt -text -whitespace

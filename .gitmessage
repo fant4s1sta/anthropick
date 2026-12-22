@@ -1,0 +1,6 @@
+
+# 类型(可选范围): 中文描述
+# 示例：feat(poster): 增加通知书原话隐藏功能
+# 可选类型：feat fix docs style refactor perf test build ci chore revert
+#
+# 如需正文，请在标题后空一行，补充改动原因和验证方式。
