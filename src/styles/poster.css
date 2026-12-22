@@ -1,0 +1,114 @@
+.printOptions,
+.printActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+body:has(#sheet[open]) {
+  overflow: hidden;
+}
+#sheet {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+  width: min(92vw, 520px, calc((100dvh - 164px) * 0.75));
+  max-width: 94vw;
+  max-height: none;
+  color: var(--ink);
+}
+#sheet::backdrop {
+  background:
+    radial-gradient(#514238 1px, transparent 1px) 0 0/16px 16px,
+    #2b231f;
+}
+#posterFrame {
+  aspect-ratio: 3/4;
+  background: var(--paper);
+  position: relative;
+  box-shadow: 0 6px 24px #0003;
+}
+#poster {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#poster:not([src]) {
+  visibility: hidden;
+}
+#exitSheet {
+  position: absolute;
+  right: -41px;
+  top: 0;
+  width: 32px;
+  height: 32px;
+}
+.posterTools {
+  margin-top: 10px;
+  padding: 8px 16px 14px;
+  border: 2px solid;
+  background: var(--paper);
+  border-radius: 8px;
+  box-shadow: 3px 3px var(--ink);
+}
+.printOptions {
+  margin-bottom: 8px;
+}
+.printOptions label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.printOptions input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.printActions > * {
+  flex: 1;
+  min-height: 44px;
+}
+#downloadCard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+  font-size: 1.25rem;
+  padding: 6px 11px;
+  white-space: nowrap;
+}
+#downloadCard:not([href]) {
+  pointer-events: none;
+  opacity: 0.55;
+}
+#printStatus:not(:empty) {
+  text-align: center;
+  font-size: 0.875rem;
+  margin-top: 6px;
+}
+@media (max-width: 680px) {
+  #sheet {
+    width: min(92vw, calc((100dvh - 210px) * 0.75));
+  }
+  #exitSheet {
+    top: -38px;
+    right: 0;
+  }
+}
+@media (max-height: 610px) {
+  #sheet {
+    width: min(90vw, 385px);
+    max-height: 92dvh;
+    overflow: auto;
+  }
+  #exitSheet {
+    top: 8px;
+    right: 8px;
+  }
+}

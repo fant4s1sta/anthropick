@@ -1,0 +1,19 @@
+{
+  "name": "anthropick",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base=./",
+    "preview": "vite preview",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "vite": "^8.4.5"
+  },
+  "description": "AnthroPick 拒绝研究所，中文讽刺模拟器与封号通知书生成器",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
+}

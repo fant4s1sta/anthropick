@@ -4,3 +4,7 @@ __pycache__/
 .openai/
 .env
 .env.*
+
+node_modules/
+dist/
+*.log
