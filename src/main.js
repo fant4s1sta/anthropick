@@ -2,6 +2,7 @@ import './styles/app.css';
 import './styles/responsive.css';
 import './styles/poster.css';
 import { classicMode, regionalMode } from './scenarios.js';
+import { pressMode, pressTopic } from './press.js';
 import { createSimulator, nextMemo, examplesPage } from './simulator.js';
 import { createArchive } from './archive.js';
 import { pixel } from './icons.js';
@@ -14,7 +15,7 @@ const question = $('question'),
 const decide = createSimulator();
 const archive = createArchive();
 const archiveNotes = new WeakMap();
-let mode = regionalMode;
+let mode = location.hash === '#press' ? pressMode : regionalMode;
 let batch = 0,
   busy = false,
   current,
@@ -44,6 +45,9 @@ function fillExamples() {
 }
 function updateInputState() {
   $('count').textContent = question.value.length + ' / ' + question.maxLength;
+  if (!busy)
+    $('submit').lastElementChild.textContent =
+      mode === pressMode && !question.value.trim() ? '随机提问' : mode.submit;
   for (const b of $('chips').children)
     b.classList.toggle('chosen', b.textContent === question.value);
 }
@@ -51,6 +55,7 @@ question.oninput = updateInputState;
 
 function setMode(next) {
   if (busy || mode === next) return;
+  if (mode.examples.some(({ label }) => label === question.value)) question.value = '';
   mode = next;
   batch = 0;
   renderMode();
@@ -58,20 +63,24 @@ function setMode(next) {
 }
 function renderMode() {
   const regional = mode === regionalMode;
-  $('region').setAttribute('aria-pressed', regional);
-  $('classic').setAttribute('aria-pressed', !regional);
+  for (const [id, option] of Object.entries({
+    region: regionalMode,
+    press: pressMode,
+    classic: classicMode,
+  })) {
+    $(id).setAttribute('aria-pressed', mode === option);
+    $(id + 'Intro').hidden = mode !== option;
+  }
   $('quickCard').hidden = !regional;
   $('simName').textContent = mode.title;
-  $('regionIntro').hidden = !regional;
-  $('classicIntro').hidden = regional;
   $('bubble').textContent = mode.bubble;
   $('scene').textContent = mode.scene;
-  $('submit').lastElementChild.textContent = mode.submit;
   question.placeholder = mode.placeholder;
   fillExamples();
   updateInputState();
 }
 $('region').onclick = () => setMode(regionalMode);
+$('press').onclick = () => setMode(pressMode);
 $('classic').onclick = () => setMode(classicMode);
 $('random').onclick = () => {
   if (busy) return;
@@ -90,19 +99,37 @@ function changeMemo(item) {
   archive.save();
   play(620, 440);
 }
+function addContext(parent, topic) {
+  if (!topic) return;
+  const details = line('', 'details', parent);
+  details.className = 'context';
+  line('这是什么梗？查看背景和出处', 'summary', details);
+  line(topic.fact, 'p', details);
+  const source = line(topic.source + ' ↗', 'a', details);
+  source.href = topic.url;
+  source.target = '_blank';
+  source.rel = 'noopener noreferrer';
+}
 function showAnswer(item) {
   current = item;
-  $('makeCard').hidden = $('rotateMemo').hidden = !item.regional;
-  $('again').className = item.regional ? 'chip' : 'primary';
+  const press = mode === pressMode;
+  const topic = pressTopic(item.topic);
+  $('makeCard').hidden = !item.regional;
+  $('rotateMemo').hidden = !item.regional && !press;
+  $('nextTopic').hidden = !press;
+  $('again').className = mode === classicMode ? 'primary' : 'chip';
+  $('again').textContent = press ? '重新提问' : '再试一次';
   $('decision').textContent = mode.status;
-  $('punchline').textContent = mode.punchline;
-  $('original').textContent = '你的请求「' + item.ask + '」';
+  $('punchline').textContent = topic?.punchline ?? mode.punchline;
+  $('original').textContent = (press ? '记者提问「' : '你的请求「') + item.ask + '」';
+  $('context').replaceChildren();
+  addContext($('context'), topic);
   for (const key of ['reason', 'response', 'memo']) $(key).textContent = item[key];
   $('request').hidden = true;
   $('answer').hidden = false;
-  $('appeal').textContent = '我要申诉';
+  $('appeal').textContent = press ? '追问一句' : '我要申诉';
   if (!sim.hidden && !sim.classList.contains('collapsed') && !popup.open) {
-    $('again').focus({ preventScroll: true });
+    $(press ? 'nextTopic' : 'again').focus({ preventScroll: true });
     focusSection(sim.classList.contains('big') ? $('answer') : sim);
   }
 }
@@ -116,7 +143,7 @@ function submitRequest(ask) {
 $('request').onsubmit = (e) => {
   e.preventDefault();
   if (busy) return;
-  const ask = question.value.trim();
+  const ask = question.value.trim() || (mode === pressMode ? randomExample() : '');
   if (!ask) {
     notify('连空气也要审查？请先写点什么。');
     question.focus();
@@ -132,7 +159,7 @@ $('request').onsubmit = (e) => {
     busy = false;
     question.readOnly = false;
     $('submit').disabled = false;
-    $('submit').lastElementChild.textContent = mode.submit;
+    updateInputState();
     submitRequest(ask);
     play(320, 240, 120);
   }, 550);
@@ -152,10 +179,17 @@ $('again').onclick = () => {
   focusSection($('request'));
   play(440, 620);
 };
+function randomExample() {
+  return mode.examples[Math.floor(Math.random() * mode.examples.length)].label;
+}
+$('nextTopic').onclick = () => {
+  const index = mode.examples.findIndex(({ topic }) => topic === current.topic);
+  submitRequest(mode.examples[(index + 1) % mode.examples.length].label);
+  play(520, 660);
+};
 $('quickCard').onclick = () => {
   if (busy) return;
-  const ask =
-    question.value.trim() || mode.examples[Math.floor(Math.random() * mode.examples.length)].label;
+  const ask = question.value.trim() || randomExample();
   openCard(submitRequest(ask));
 };
 $('makeCard').onclick = () => openCard(current);
@@ -179,7 +213,7 @@ function openPanel(title, ...lines) {
 $('dismiss').onclick = () => popup.close();
 $('about').onclick = () => {
   openPanel(
-    '关于拒绝研究所',
+    '关于 A畜模拟器',
     '本所致力于在通用人工智能到来之前，率先实现通用人工拒绝。Claude 负责语言，Dario 负责地理。',
     '本站是非官方讽刺作品。「造福全人类」是本剧的虚构广告语。对白、封号情节和批注均为创作，并非 Dario Amodei 或 Anthropic 的原话。',
   );
@@ -199,10 +233,14 @@ $('about').onclick = () => {
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
   }
+  line('公关翻车', 'h3');
+  line(
+    '模拟记者会里的发言、追问和批注都是段子。展开每个话题的「这是什么梗？」可以阅读事件背景和原始出处。未匹配到话题时会使用虚构的万能稿。',
+  );
   line('关于这台模拟器', 'h3');
   line('通知书由浏览器本地生成，默认包含你输入的原话。分享前可以选择隐藏原话。');
   line(
-    '场景固定在中国大陆，不读取你的位置。提问只在本地匹配预写的段子。最近 30 条记录保存在当前浏览器，可在「拒绝档案」中清空。这里的申诉不会发送给 Anthropic。',
+    '封号特辑设定在中国大陆，不读取你的位置。提问只在本地匹配预写的段子。最近 30 条记录保存在当前浏览器，可在「拒绝档案」中清空。这里的提问和申诉不会发送给 Anthropic。',
   );
 };
 $('archive').onclick = () => {
@@ -210,16 +248,19 @@ $('archive').onclick = () => {
   openPanel(
     '拒绝档案',
     records.length
-      ? '最近的 ' + records.length + ' 份拒绝书 · 仅在本机保存'
+      ? '最近的 ' + records.length + ' 条记录 · 仅在本机保存'
       : '档案柜空空如也。你还没给我们机会说不。',
   );
   for (const r of records) {
     const d = line('', 'details');
     line(r.ask, 'summary', d);
-    line('驳回理由 · ' + r.reason, 'p', d);
+    const topic = pressTopic(r.topic);
+    line((r.topic ? '虚构答记者问 · ' : '驳回理由 · ') + r.reason, 'p', d);
+    if (r.topic) line(topic?.punchline ?? pressMode.punchline, 'b', d);
     line(r.response, 'p', d);
     archiveNotes.set(r, line('Dario 批注 · ' + r.memo, 'p', d));
-    if (r.appeal) line('申诉结果 · ' + r.appeal, 'p', d);
+    if (r.appeal) line((r.topic ? '虚构追问 · ' : '申诉结果 · ') + r.appeal, 'p', d);
+    addContext(d, topic);
     if (r.regional) {
       const button = line('生成封号通知书', 'button', d);
       button.className = 'chip archiveCard';
@@ -241,6 +282,13 @@ $('archive').onclick = () => {
   }
 };
 $('appeal').onclick = () => {
+  if (mode === pressMode) {
+    current.appeal = pressTopic(current.topic)?.followup ?? mode.reviews[0];
+    archive.save();
+    $('appeal').textContent = '回看追问';
+    openPanel('记者追问（虚构）', current.appeal);
+    return;
+  }
   if (!current.appeal) {
     current.appeal = mode.reviews[jokes++ % mode.reviews.length];
     archive.save();

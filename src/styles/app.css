@@ -626,12 +626,21 @@ details p {
   font-size: 0.9rem;
   color: #695a4a;
 }
+.context {
+  line-height: 1.75;
+  font-size: 0.95rem;
+}
+.context summary {
+  color: #853915;
+}
+.context a,
 #inside a {
   display: inline-block;
   color: #90411f;
   text-decoration: underline;
   margin: 10px 18px 0 0;
 }
+.context a:hover,
 #inside a:hover {
   color: #c43d00;
 }

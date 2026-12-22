@@ -6,7 +6,7 @@
     <title>A畜模拟器</title>
     <meta
       name="description"
-      content="造福全人类，星号以地图为准。中国大陆用户问 Claude「我也算吗？」试试这台非官方的 Anthropic 封号模拟器。"
+      content="从地区封号到公关翻车，向虚构的 Dario 追问盗版书、周限额和源码泄露。非官方 Anthropic 讽刺模拟器。"
     />
     <link rel="icon" href="/images/mark.svg" />
     <link rel="preload" href="/fonts/pixel.woff2" as="font" type="font/woff2" crossorigin />
@@ -123,6 +123,13 @@
             帮不上忙。
           </p>
         </div>
+        <div class="intro" id="pressIntro" hidden>
+          <h1>有问必答<sup>＊</sup><br /><span><i>＊</i>答非所问</span></h1>
+          <p>
+            欢迎参加 <strong>Anthropic</strong> 模拟记者会。<br />
+            你负责刨根问底，<strong>Dario</strong> 负责拔麦克风。
+          </p>
+        </div>
         <div class="art">
           <img
             src="/images/dario.png"
@@ -152,6 +159,7 @@
             <div class="modeRow">
               <div class="modes" role="group" aria-label="模拟器模式">
                 <button type="button" id="region" aria-pressed="true">封号特辑</button>
+                <button type="button" id="press" aria-pressed="false">公关翻车</button>
                 <button type="button" id="classic" aria-pressed="false">经典拒绝</button>
               </div>
               <span id="scene"></span>
@@ -202,9 +210,11 @@
               </div>
               <span id="memo" aria-live="polite"></span>
             </div>
+            <div id="context"></div>
             <div class="retry">
               <button id="appeal" class="chip">我要申诉</button>
               <button id="again" class="primary">再试一次</button>
+              <button id="nextTopic" class="primary" hidden>下一题 →</button>
               <button class="primary" id="makeCard">
                 <svg><use href="#paper" /></svg>
                 生成封号通知书

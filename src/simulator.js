@@ -19,14 +19,18 @@ export function createSimulator() {
         mode === regionalMode ? 0 : Array.from(ask).reduce((sum, c) => sum + c.codePointAt(0), 0);
       rule = mode.fallback[(offset + turn++) % mode.fallback.length];
     }
-    const { reason, response, memo, alternate } = rule;
-    return { ask, reason, response, memo, alternate, regional: mode === regionalMode };
+    const { reason, response, memo, alternate, topic } = rule;
+    return { ask, reason, response, memo, alternate, topic, regional: mode === regionalMode };
   };
 }
 
 export function nextMemo(item) {
   const options = [
-    ...new Set([item.baseMemo ?? item.memo, item.alternate, ...memoPool].filter(Boolean)),
+    ...new Set(
+      [item.baseMemo ?? item.memo, item.alternate, ...(item.regional ? memoPool : [])].filter(
+        Boolean,
+      ),
+    ),
   ];
   return options[(options.indexOf(item.memo) + 1) % options.length];
 }

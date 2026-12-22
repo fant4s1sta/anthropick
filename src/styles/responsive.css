@@ -225,6 +225,7 @@
     grid-template-columns: 1fr 1fr;
     gap: 11px;
   }
+  #nextTopic,
   #makeCard {
     grid-column: 1/-1;
     grid-row: 1;
@@ -241,8 +242,25 @@
   }
 }
 @media (max-width: 525px) {
-  #count {
+  #punchline {
+    text-wrap: balance;
+  }
+  .modeRow {
+    flex-wrap: wrap;
+  }
+  .modes {
+    width: 100%;
+  }
+  .modes button {
+    flex: 1;
+  }
+  #scene {
+    display: none;
+  }
+  .actions:has(#quickCard:not([hidden])) #count {
     flex-basis: 100%;
+  }
+  #count {
     line-height: 1.1;
     font-size: 0.8125rem;
   }
