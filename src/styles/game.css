@@ -135,15 +135,29 @@ body.gaming {
   font: bold 1.22rem monospace;
   color: var(--meter);
 }
-.meter em {
-  font: bold 0.86rem monospace;
-  padding-right: 6px;
+.match p {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: center;
+}
+.match b {
+  font: 700 1rem monospace;
 }
 .up {
-  color: #76ffc1;
+  color: #006648;
 }
 .down {
-  color: #ff9b88;
+  color: #b43624;
+}
+.directive b {
+  text-wrap: balance;
+}
+.applicant {
+  gap: 6px;
+}
+.applicant span {
+  flex: none;
 }
 .track {
   grid-column: 1/-1;
@@ -715,18 +729,11 @@ kbd {
     width: 21px;
     height: 21px;
   }
-  header nav button:not(#switchGame):not(#sound) {
+  header nav button[aria-label]:not(#sound) {
     font-size: 0;
-  }
-  header nav #switchGame svg {
-    display: none;
   }
   .meter strong {
     font-size: 0.9rem;
-  }
-  .meter em {
-    padding-right: 2px;
-    font-size: 0.76rem;
   }
   .meter b {
     font-size: 0.83rem;
@@ -839,5 +846,21 @@ kbd {
   }
   #paperwork p {
     line-height: 1.4;
+  }
+}
+
+@media (max-width: 410px) {
+  #game .applicant b {
+    font-size: 1.1rem;
+  }
+  #game .applicant span {
+    font-size: 0.8rem;
+    padding: 2px 5px;
+  }
+  #game .match {
+    font-size: 0.9rem;
+  }
+  #game .booth {
+    height: clamp(105px, 17svh, 155px);
   }
 }

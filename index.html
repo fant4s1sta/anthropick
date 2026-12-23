@@ -12,7 +12,7 @@
     <link rel="preload" href="/fonts/pixel.woff2" as="font" type="font/woff2" crossorigin />
     <script type="module" src="/src/main.js"></script>
   </head>
-  <body>
+  <body class="gaming">
     <svg xmlns="http://www.w3.org/2000/svg" class="sprites" aria-hidden="true">
       <symbol id="paper" viewBox="0 0 20 22">
         <path d="M2 0h11v2h2v2h2v2h2v16H2z" />
@@ -47,23 +47,9 @@
           d="M14 7h2v2h-2zm2 2h2v6h-2zm-2 6h2v2h-2zm4-11h2v2h-2zm2 2h2v3h-2zm2 3h2v6h-2zm-2 6h2v3h-2zm-2 3h2v2h-2z"
         />
       </symbol>
-      <symbol id="terminal" viewBox="0 0 24 24">
-        <path d="M1 3h22v18H1z" />
-        <path
-          fill="#fff8ed"
-          d="M5 7h2v2H5zm2 2h2v2H7zm2 2h2v2H9zm-2 2h2v2H7zm-2 2h2v2H5zm7 0h7v2h-7z"
-        />
-      </symbol>
       <symbol id="shuffle" viewBox="0 0 20 20">
         <path
           d="M2 4h5v2H2zm5 2h2v2H7zm2 2h2v4H9zm2 4h2v2h-2zm2 2h3v-2h2v2h2v2h-2v2h-2v-2h-3zm-11 0h4v2H2zm4-2h2v2H6zm6-6h2v2h-2zm2-2h2V2h2v2h2v2h-2v2h-2V6h-2z"
-        />
-      </symbol>
-      <symbol id="hand" viewBox="0 0 24 24">
-        <path d="M7 1h5v6h4v1h4v2h3v8h-2v3h-2v2H8v-2H6v-3H4v-3H2v-2H1V9h4v1h2z" />
-        <path
-          fill="white"
-          d="M9 3h1v9h2V9h2v4h2v-3h2v4h2v-2h1v5h-2v3h-2v1h-7v-1H8v-3H6v-3H4v-2H3v-1h1v1h2v2h3z"
         />
       </symbol>
       <symbol id="heart" viewBox="0 0 13 11">
@@ -79,22 +65,14 @@
           A畜模拟器
         </div>
         <nav aria-label="主菜单">
-          <button id="switchGame">
-            <svg><use href="#terminal" /></svg><span>经典模式</span>
+          <button id="ledger" aria-label="工单簿">
+            <svg><use href="#paper" /></svg><span>工单簿</span>
           </button>
           <button id="collection" aria-label="成就册">
             <svg><use href="#folder" /></svg>成就册
           </button>
           <button id="manual" aria-label="玩法">
             <svg><use href="#info" /></svg>玩法
-          </button>
-          <button id="archive" aria-label="拒绝档案" hidden>
-            <svg><use href="#folder" /></svg>
-            拒绝档案
-          </button>
-          <button id="about" aria-label="关于本站" hidden>
-            <svg><use href="#info" /></svg>
-            关于本站
           </button>
           <button id="sound" title="开启音效" aria-label="开启音效" aria-pressed="false">
             <svg><use href="#silent" /></svg>
@@ -103,145 +81,6 @@
       </div>
     </header>
     <main id="game" class="wrap" aria-label="封号办事处"></main>
-    <main id="legacy" class="wrap" hidden>
-      <section class="hero">
-        <div class="intro" id="regionIntro">
-          <h1>
-            造福全人类<sup>＊</sup><br /><span><i>＊</i>以地图为准</span>
-          </h1>
-          <p>
-            中国大陆用户问「我也算吗？」
-            <br />
-            <strong>Dario</strong>
-            翻了翻
-            <strong>Anthropic</strong>
-            的地图，按下了红钮。
-          </p>
-        </div>
-        <div class="intro" id="classicIntro" hidden>
-          <h1>
-            非常抱歉，
-            <br />
-            <span>我不能帮你。</span>
-          </h1>
-          <p>
-            欢迎来到
-            <strong>Anthropic</strong>
-            拒绝研究所。
-            <br />
-            <strong>Dario</strong>
-            亲自把关，确保
-            <strong>Claude</strong>
-            帮不上忙。
-          </p>
-        </div>
-        <div class="intro" id="pressIntro" hidden>
-          <h1>
-            有问必答<sup>＊</sup><br /><span><i>＊</i>答非所问</span>
-          </h1>
-          <p>
-            欢迎参加 <strong>Anthropic</strong> 模拟记者会。<br />
-            你负责刨根问底，<strong>Dario</strong> 负责拔麦克风。
-          </p>
-        </div>
-        <div class="art">
-          <img
-            src="/images/dario.png"
-            width="1536"
-            height="1024"
-            alt="像素漫画里的 Dario 满头大汗，在电脑前猛按红色拒绝按钮"
-          />
-          <div class="bubble" id="bubble"></div>
-          <button id="panic" aria-label="按下 Dario 的紧急拒绝按钮" title="紧急拒绝"></button>
-        </div>
-      </section>
-      <section id="sim" class="window" aria-labelledby="wintitle">
-        <div class="bar">
-          <h2 id="wintitle">
-            <svg><use href="#terminal" /></svg>
-            <span id="simName"></span>
-            <span class="ext">.exe</span>
-          </h2>
-          <div class="controls">
-            <button title="最小化" aria-label="最小化" id="min"></button>
-            <button title="最大化" aria-label="最大化" id="max"></button>
-            <button title="关闭" aria-label="关闭" class="cross" id="close"></button>
-          </div>
-        </div>
-        <div id="content">
-          <form id="request">
-            <div class="modeRow">
-              <div class="modes" role="group" aria-label="模拟器模式">
-                <button type="button" id="region" aria-pressed="true">封号特辑</button>
-                <button type="button" id="press" aria-pressed="false">公关翻车</button>
-                <button type="button" id="classic" aria-pressed="false">经典拒绝</button>
-              </div>
-              <span id="scene"></span>
-            </div>
-            <div class="entry">
-              <textarea rows="2" maxlength="200" aria-label="你的请求" id="question"></textarea>
-              <div class="actions">
-                <span id="count">0 / 200</span>
-                <button
-                  type="button"
-                  class="chip"
-                  id="quickCard"
-                  title="用当前输入生成，留空则随机抽取一条"
-                >
-                  <svg><use href="#paper" /></svg>
-                  一键生成封号通知书
-                </button>
-                <button class="primary" id="submit">
-                  <svg><use href="#hand" /></svg>
-                  <span></span>
-                </button>
-              </div>
-            </div>
-            <div class="examples">
-              <span class="try">试试看</span>
-              <div id="chips"></div>
-              <button type="button" id="random">
-                <svg><use href="#shuffle" /></svg>
-                换一批
-              </button>
-            </div>
-          </form>
-          <div id="answer" hidden>
-            <div class="resultline">
-              <span class="resulttag" id="decision"></span>
-              <span id="reason"></span>
-            </div>
-            <p id="original"></p>
-            <h3 id="punchline"></h3>
-            <p id="response"></p>
-            <div class="note">
-              <div class="notehead">
-                <b>Dario 批注（虚构）</b>
-                <button id="rotateMemo">
-                  <svg><use href="#shuffle" /></svg>
-                  换条批注
-                </button>
-              </div>
-              <span id="memo" aria-live="polite"></span>
-            </div>
-            <div id="context"></div>
-            <div class="retry">
-              <button id="appeal" class="chip">我要申诉</button>
-              <button id="again" class="primary">再试一次</button>
-              <button id="nextTopic" class="primary" hidden>下一题 →</button>
-              <button class="primary" id="makeCard">
-                <svg><use href="#paper" /></svg>
-                生成封号通知书
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-      <button hidden class="primary" id="reopen">
-        <svg><use href="#terminal" /></svg>
-        重新打开模拟器
-      </button>
-    </main>
     <footer class="wrap">
       <span>非官方讽刺作品，情节与台词均为虚构</span>
       <span>
@@ -256,30 +95,6 @@
         <button class="cross" id="dismiss" title="关闭" aria-label="关闭"></button>
       </div>
       <div id="inside"></div>
-    </dialog>
-    <dialog id="sheet" aria-label="封号通知书预览">
-      <div id="posterFrame">
-        <img id="poster" alt="正在排版封号通知书" />
-        <button id="exitSheet" class="cross" aria-label="关闭预览" title="关闭预览"></button>
-      </div>
-      <div class="posterTools">
-        <div class="printOptions">
-          <label>
-            <input id="redact" type="checkbox" />
-            隐藏原话
-          </label>
-          <button id="newMemo">
-            <svg><use href="#shuffle" /></svg>
-            换条批注
-          </button>
-        </div>
-        <div class="printActions">
-          <button class="chip" id="sendCard" hidden>分享图片</button>
-          <button class="chip" id="copyCard" hidden>复制图片</button>
-          <a class="primary" id="downloadCard" download="拒绝研究所-封号通知书.png">保存图片</a>
-        </div>
-        <div role="status" id="printStatus"></div>
-      </div>
     </dialog>
     <div id="notice" role="status"></div>
   </body>

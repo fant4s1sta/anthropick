@@ -12,7 +12,7 @@
   "devDependencies": {
     "vite": "^8.4.5"
   },
-  "description": "AnthroPick 拒绝研究所，中文讽刺模拟器与封号通知书生成器",
+  "description": "A畜模拟器 · 封号办事处，七天试用期像素策略游戏",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   }

@@ -37,7 +37,7 @@ export function notify(msg) {
   $('notice').textContent = msg;
   timeout = setTimeout(() => ($('notice').textContent = ''), 2800);
 }
-export function initWindow(sim) {
+export function initSound() {
   $('sound').onclick = () => {
     sound = !sound;
     $('sound').setAttribute('aria-pressed', sound);
@@ -47,43 +47,4 @@ export function initWindow(sim) {
       .setAttribute('href', sound ? '#loud' : '#silent');
     play(440, 660, 880);
   };
-
-  function windowMode(type) {
-    sim.classList.toggle('big', type === 'big');
-    sim.classList.toggle('collapsed', type === 'collapsed');
-    for (const [id, mode, word] of [
-      ['min', 'collapsed', '最小化'],
-      ['max', 'big', '最大化'],
-    ]) {
-      $(id).setAttribute('aria-label', ($(id).title = type === mode ? '还原' : word));
-    }
-    $('min').setAttribute('aria-expanded', type !== 'collapsed');
-    if (type === 'normal') focusSection(sim);
-  }
-  $('min').onclick = () => windowMode(sim.classList.contains('collapsed') ? 'normal' : 'collapsed');
-  $('max').onclick = () => windowMode(sim.classList.contains('big') ? 'normal' : 'big');
-  $('close').onclick = () => {
-    sim.hidden = true;
-    windowMode('normal');
-    $('reopen').hidden = false;
-    $('reopen').focus();
-    play(220, 110);
-  };
-  $('reopen').onclick = () => {
-    sim.hidden = false;
-    $('reopen').hidden = true;
-    focusSection(sim);
-    play(330, 660);
-  };
-  document.addEventListener('keydown', (e) => {
-    if (
-      e.key === 'Escape' &&
-      !document.querySelector('dialog[open]') &&
-      sim.classList.contains('big')
-    )
-      windowMode('normal');
-  });
-}
-export function focusSection(el) {
-  el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
 }

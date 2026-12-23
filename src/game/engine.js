@@ -1,7 +1,5 @@
-import { shifts } from './shifts.js';
-
-export const perDay = 3;
-export const total = shifts.length * perDay;
+import { catalog, deal, oldDeck, validateDeck, perDay, total, schedules } from './deck.js';
+export { perDay, total } from './deck.js';
 export const endings = {
   fired: ['卷铺盖走人', '老板说你很有人性。下一句是，公司正在努力消除这个岗位上的人性。'],
   riot: ['全网取关', '最后一位用户注销了账号。客服终于实现零投诉，你也实现了零就业。'],
@@ -21,25 +19,13 @@ export const badges = {
   rich: ['金牌打工人', '一局拿到 1600 分'],
 };
 
-export function newGame(random = Math.random) {
-  const deck = shifts.map(({ cases, ban }, day) => {
-    const pool = cases.map((_, i) => i);
-    const take = (list) =>
-      pool.splice(pool.indexOf(list[Math.floor(random() * list.length)]), 1)[0];
-    const fixed = day === 0 ? pool.shift() : day === shifts.length - 1 ? pool.pop() : null;
-    const aligned = take(pool.filter((i) => ban(cases[i]) === cases[i].abuse));
-    const conflict = fixed ?? take(pool.filter((i) => ban(cases[i]) !== cases[i].abuse));
-    const extra = take(pool);
-    if (day === 0) return [fixed, aligned, extra];
-    if (fixed !== null) return [extra, aligned, fixed];
-    const order = [conflict, aligned, extra];
-    return Array.from(
-      { length: perDay },
-      () => order.splice(Math.floor(random() * order.length), 1)[0],
-    );
-  });
+export function newGame(random = Math.random, read = new Set()) {
+  return initial(deal(random, read));
+}
+
+function initial(layout) {
   return {
-    deck,
+    ...layout,
     log: [],
     index: 0,
     phase: 'desk',
@@ -58,8 +44,8 @@ export function newGame(random = Math.random) {
 export function current(s) {
   const day = Math.floor(s.index / perDay),
     slot = s.index % perDay,
-    shift = shifts[day];
-  const card = shift.cases[s.deck[day][slot]];
+    shift = schedules[day][s.rules[day]];
+  const card = catalog[s.deck[day][slot]];
   return { day, slot, shift, card, ban: shift.ban(card) };
 }
 const clamp = (n) => Math.max(0, Math.min(100, n));
@@ -79,6 +65,7 @@ function collect(s) {
   s.earned = Object.keys(badges).filter((k) => flags[k]);
 }
 function ending(s) {
+  // 双方同时归零时先结算辞退。
   if (!s.boss) return 'fired';
   if (!s.users) return 'riot';
   if (s.index < total - 1) return null;
@@ -89,8 +76,18 @@ function ending(s) {
 export const actions = { allow: '放行', ban: '封号', legal: '甩锅法务' };
 export const perks = { boss: '给老板捧场', users: '给用户发券', legal: '借调法务' };
 
+export function perkGain(s, action) {
+  if (action === 'legal') return s.legacy || s.passes < 2 ? 1 : 0;
+  return Math.min(12, 100 - s[action]);
+}
+export function snapshot(s) {
+  if (s.legacy) return { deck: s.deck.map((row) => row.map((i) => i % 5)), log: s.log };
+  return { version: 2, deck: s.deck, rules: s.rules, log: s.log };
+}
+
 // 存档仅记录抽到的工单和操作。继续游戏时重新结算，避免保存半张工单。
 export function step(state, action) {
+  if (typeof action !== 'string') return state;
   const s = { ...state, log: [...state.log, action], decisions: { ...state.decisions } };
   if (s.phase === 'result' && action === 'next') {
     if (s.ending) s.phase = 'end';
@@ -100,6 +97,7 @@ export function step(state, action) {
       s.phase = 'desk';
     }
   } else if (s.phase === 'break' && Object.hasOwn(perks, action)) {
+    if (!s.legacy && !perkGain(s, action)) return state;
     if (action === 'legal') s.passes++;
     else s[action] = clamp(s[action] + 12);
     s.index++;
@@ -130,24 +128,18 @@ export function step(state, action) {
   } else return state;
   return s;
 }
-export function restore({ deck, log }) {
-  if (
-    !Array.isArray(deck) ||
-    deck.length !== shifts.length ||
-    !Array.isArray(log) ||
-    log.length > 2 * total + shifts.length - 1
-  )
+export function restore(data) {
+  if (!data || !Array.isArray(data.log) || data.log.length > 2 * total + schedules.length - 1)
     return null;
-  for (const [day, row] of deck.entries()) {
-    if (
-      !Array.isArray(row) ||
-      row.length !== perDay ||
-      new Set(row).size !== perDay ||
-      row.some((i) => !Number.isInteger(i) || !shifts[day].cases[i])
-    )
-      return null;
-  }
-  let s = { ...newGame(), deck };
+  const { version, deck, rules, log } = data;
+  const layout =
+    version === undefined
+      ? oldDeck(deck)
+      : version === 2 && validateDeck(deck, rules)
+        ? { deck, rules }
+        : null;
+  if (!layout) return null;
+  let s = initial(layout);
   for (const action of log) {
     if (typeof action !== 'string') return null;
     const next = step(s, action);
