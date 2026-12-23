@@ -1,0 +1,843 @@
+/* 试用期工作台 */
+body.gaming {
+  --ink: #282039;
+  --paper: #fff8e3;
+  background:
+    linear-gradient(#8874be20 1px, transparent 1px) 50% 0/24px 24px,
+    linear-gradient(90deg, #8874be20 1px, transparent 1px) 50% 0/24px 24px,
+    #efeaff;
+}
+.gaming header {
+  border-bottom: 3px solid var(--ink);
+}
+.gaming .nav {
+  height: 68px;
+}
+.gaming .wrap {
+  max-width: 1020px;
+}
+#game {
+  padding: clamp(18px, 4vh, 48px) 0 0;
+}
+.desk-title,
+.booth-bar,
+.counter,
+.directive,
+.applicant,
+.verdict,
+.controlDeck,
+.hud,
+.meter,
+.directive span {
+  display: flex;
+  align-items: center;
+}
+.desk-title,
+.booth-bar,
+.applicant,
+.verdict,
+.hud {
+  justify-content: space-between;
+}
+.desk-title {
+  margin-bottom: 22px;
+  gap: 12px;
+}
+.desk-title h1 {
+  font-size: clamp(2.4rem, 4.1vw, 3.8rem);
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  text-shadow: 3px 3px #ff9758;
+}
+.desk-title p {
+  font-weight: 600;
+  margin-top: 6px;
+}
+.restart {
+  font-size: 0.94rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.restart:hover {
+  color: #963a19;
+}
+.machine {
+  background: #fffcf3;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 11px;
+  box-shadow:
+    0 4px 0 #b5a7d4,
+    0 7px 0 var(--ink),
+    6px 11px 0 #9586b766;
+}
+.hud {
+  background: #34294f;
+  color: #fff9e5;
+  gap: 5%;
+  padding: 16px 26px;
+  border-bottom: 3px solid var(--ink);
+}
+.hud b,
+.booth-bar,
+.directive span,
+.applicant b,
+.verdict b,
+.end-title,
+.arcade,
+.stamp,
+#game h2 {
+  font:
+    1.25rem/1.25 Pixel,
+    monospace;
+}
+.hud b {
+  font-size: 1.23rem;
+}
+.calendar b {
+  color: #ffdf76;
+}
+.calendar > div {
+  display: flex;
+  gap: 4px;
+  margin-top: 7px;
+}
+.calendar i {
+  width: 12px;
+  height: 6px;
+  background: #70658b;
+}
+.calendar .filled {
+  background: #ffca4b;
+}
+.meter {
+  flex: 1;
+  gap: 12px;
+  --meter: #ff875b;
+}
+.meter:nth-child(3) {
+  --meter: #53e2b2;
+}
+.meter > div {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 5px;
+}
+.meter svg {
+  width: 32px;
+  height: 32px;
+}
+.meter strong {
+  display: flex;
+  align-items: center;
+  font: bold 1.22rem monospace;
+  color: var(--meter);
+}
+.meter em {
+  font: bold 0.86rem monospace;
+  padding-right: 6px;
+}
+.up {
+  color: #76ffc1;
+}
+.down {
+  color: #ff9b88;
+}
+.track {
+  grid-column: 1/-1;
+  background: #594d72;
+  height: 15px;
+  box-shadow: 0 0 0 2px #171226;
+  position: relative;
+}
+.track div {
+  background: var(--meter);
+  box-shadow: inset 0 3px 0 #ffffff40;
+  height: 100%;
+}
+.track:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(10% - 2px),
+    #34294f calc(10% - 2px) 10%
+  );
+}
+.danger .track div {
+  background: #ff4858;
+}
+.score {
+  text-align: right;
+}
+.score b {
+  font: bold 1.4rem monospace;
+  color: #ffdb5b;
+}
+.score small {
+  font: 0.875rem monospace;
+  display: block;
+  color: #ede4ff;
+}
+.directive {
+  background: #ffdf80;
+  border-bottom: 3px solid;
+  gap: 18px;
+  padding: 11px 24px;
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+.directive span {
+  gap: 6px;
+  flex: none;
+  border-right: 2px solid;
+  padding-right: 18px;
+  -webkit-text-stroke: 0.3px;
+}
+.room {
+  display: grid;
+  grid-template-columns: 41% 1fr;
+  background: #d4c9f1;
+  gap: 22px;
+  padding: 22px;
+}
+.booth,
+#paperwork {
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 3px 3px var(--ink);
+  overflow: hidden;
+}
+.booth {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  background: #494062;
+}
+.booth-bar,
+.counter {
+  background: #8876b7;
+  color: white;
+  gap: 9px;
+  padding: 7px 11px;
+}
+.booth-bar {
+  font-size: 1rem;
+  border-bottom: 2px solid var(--ink);
+  background: #50416f;
+}
+.booth-bar strong {
+  color: #ffdf80;
+  font-weight: 400;
+}
+#office {
+  width: 100%;
+  height: auto;
+  display: block;
+  image-rendering: pixelated;
+  flex: 1;
+  min-height: 0;
+  object-fit: cover;
+}
+.counter {
+  font: bold 0.875rem monospace;
+  justify-content: center;
+  border-top: 2px solid var(--ink);
+  background: #403559;
+}
+.counter span:first-child {
+  color: #83efc8;
+}
+.divider {
+  border-left: 1px solid #b4a5d2;
+  height: 1em;
+  margin: 0 6px;
+}
+#paperwork {
+  background: var(--paper);
+  padding: clamp(16px, 2vw, 29px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  position: relative;
+}
+#paperwork p {
+  line-height: 1.65;
+}
+.applicant b,
+.end-title,
+#game h2 {
+  font-size: 1.75rem;
+  -webkit-text-stroke: 0.45px;
+}
+.applicant span {
+  background: #c6f4d9;
+  border: 2px solid;
+  padding: 1px 8px;
+  font-size: 0.9rem;
+  font-weight: bold;
+  transform: rotate(-2deg);
+}
+.applicant span.abuse {
+  background: #ff967f;
+}
+#paperwork dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 10px 0;
+  border-block: 2px dashed #bbac91;
+  gap: 12px;
+}
+#paperwork dt {
+  color: #675c64;
+  font-size: 0.875rem;
+}
+#paperwork dd {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0;
+}
+#paperwork .quote {
+  font-weight: 700;
+  font-size: clamp(1.1rem, 1.6vw, 1.35rem);
+}
+#paperwork .hint {
+  color: #68555a;
+  font-size: 0.94rem;
+  margin-top: auto;
+}
+.controlDeck {
+  border-top: 3px solid var(--ink);
+  background: #a999db;
+  gap: 18px;
+  padding: 16px 23px 20px;
+}
+.arcade {
+  flex: 1;
+  min-height: 60px;
+  border: 3px solid var(--ink);
+  border-radius: 7px;
+  color: var(--ink);
+  -webkit-text-stroke: 0.5px;
+  font-size: 1.55rem;
+  box-shadow:
+    inset 0 4px 0 #ffffff66,
+    inset 0 -5px 0 #48274c29,
+    0 4px var(--ink);
+  transition: filter 0.1s;
+}
+.arcade small {
+  -webkit-text-stroke: 0;
+  font: 600 0.96rem sans-serif;
+}
+.arcade:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+.arcade:not(:disabled):active {
+  transform: translateY(4px);
+  box-shadow: inset 0 4px #48274c33;
+}
+.arcade:disabled {
+  cursor: not-allowed;
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.mint {
+  background: #61dfac;
+}
+.coral {
+  background: #ff806a;
+}
+.yellow {
+  background: #ffda6d;
+}
+.lilac {
+  background: #e6dfff;
+}
+kbd {
+  border: 2px solid;
+  border-radius: 4px;
+  padding: 1px 6px;
+  box-shadow: 0 2px;
+  font: bold 1rem monospace;
+  background: #ffffff45;
+}
+.stamp {
+  display: inline-block;
+  transform: rotate(-5deg);
+  color: #c9382c;
+  border: 4px double;
+  padding: 3px 14px;
+  font-size: 1.75rem;
+  -webkit-text-stroke: 1px;
+}
+.stamp.allow {
+  color: #147555;
+}
+.stamp.legal {
+  color: #74529c;
+}
+.verdict b {
+  font-size: 1.45rem;
+}
+.aside,
+.summary {
+  background: #ffe7ac;
+  border-left: 4px solid #f67539;
+  padding: 10px 15px;
+}
+.aside p {
+  margin-top: 4px;
+}
+#game .match {
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stamp {
+    animation: slam 0.24s ease-out;
+  }
+  #paperwork {
+    animation: slide 0.18s ease-out;
+  }
+  @keyframes slam {
+    from {
+      opacity: 0;
+      transform: scale(2) rotate(-14deg);
+    }
+    to {
+      transform: scale(1) rotate(-5deg);
+    }
+  }
+  @keyframes slide {
+    from {
+      transform: translateX(12px);
+      opacity: 0.6;
+    }
+  }
+}
+.gaming footer.wrap {
+  color: #5d536b;
+}
+@media (max-width: 920px) {
+  .hud {
+    gap: 4%;
+    padding: 14px 16px;
+  }
+  .meter svg {
+    display: none;
+  }
+  .controlDeck {
+    gap: 10px;
+    padding: 12px 14px 16px;
+  }
+  .room {
+    gap: 14px;
+    padding: 14px;
+    grid-template-columns: 42% 1fr;
+  }
+  .arcade {
+    font-size: 1.3rem;
+  }
+  .arcade:has(small) {
+    flex-direction: column;
+    gap: 3px;
+  }
+  #paperwork {
+    gap: 10px;
+  }
+  .booth-bar {
+    font-size: 0.93rem;
+  }
+}
+@media (max-width: 740px) {
+  .gaming .nav {
+    height: 56px;
+  }
+  header nav {
+    gap: 12px;
+  }
+  .gaming .wrap {
+    width: 93%;
+  }
+  #game {
+    padding-top: 14px;
+  }
+  .desk-title {
+    margin-bottom: 12px;
+    position: relative;
+  }
+  .desk-title h1 {
+    font-size: 1.9rem;
+    text-shadow: 2px 2px #ff9758;
+  }
+  .desk-title p {
+    font-size: 0.875rem;
+  }
+  .restart {
+    position: absolute;
+    right: 0;
+    top: 5px;
+    font-size: 0.85rem;
+  }
+  .hud {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px 18px;
+    padding: 9px 14px 13px;
+  }
+  .hud b,
+  .meter strong {
+    font-size: 1rem;
+  }
+  .calendar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .calendar > div {
+    gap: 2px;
+    margin: 0;
+  }
+  .calendar i {
+    width: 6px;
+  }
+  .score {
+    grid-area: 1/2;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .score small {
+    font-size: 0.8125rem;
+  }
+  .track {
+    height: 10px;
+  }
+  .directive {
+    padding: 7px 10px;
+    gap: 9px;
+    font-size: 0.94rem;
+  }
+  .directive span {
+    font-size: 1rem;
+    padding-right: 8px;
+    gap: 4px;
+  }
+  .directive svg {
+    width: 18px;
+  }
+  .room {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px;
+  }
+  .booth {
+    height: clamp(125px, 21svh, 185px);
+    position: relative;
+    border-width: 2px;
+    background: linear-gradient(#7266a1, #b6ace0);
+  }
+  #office {
+    width: auto;
+    height: 100%;
+    margin: auto;
+    object-fit: contain;
+    flex: none;
+  }
+  .booth-bar,
+  .counter {
+    background: #35294fe8;
+    font-size: 0.87rem;
+    border: 0;
+    position: absolute;
+    left: 0;
+    padding: 4px 8px;
+  }
+  .counter {
+    right: 0;
+    bottom: 0;
+    left: auto;
+  }
+  .booth-bar strong,
+  .counter span,
+  .booth-bar span:first-child {
+    display: none;
+  }
+  .booth-bar:before {
+    content: '本日';
+  }
+  .counter {
+    font-size: 0;
+  }
+  .counter span:first-child {
+    display: inline;
+    font-size: 0.875rem;
+  }
+  #paperwork {
+    border-width: 2px;
+    padding: 12px 14px;
+    gap: 8px;
+    min-height: 210px;
+  }
+  #paperwork dl {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 6px 0;
+  }
+  #paperwork dl div {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+  #paperwork dd {
+    font-size: 1rem;
+  }
+  #paperwork dt,
+  .applicant span,
+  #paperwork .hint {
+    font-size: 0.83rem;
+  }
+  #paperwork .quote {
+    font-size: 1.07rem;
+  }
+  .applicant b,
+  .end-title,
+  #game h2,
+  .stamp {
+    font-size: 1.35rem;
+  }
+  .controlDeck {
+    gap: 8px;
+    padding: 10px 9px 14px;
+  }
+  .arcade {
+    font-size: 1.13rem;
+    min-height: 48px;
+    border-width: 2px;
+  }
+  .arcade small {
+    font-size: 0.8rem;
+  }
+  kbd {
+    display: none;
+  }
+  .aside {
+    padding: 7px 10px;
+  }
+  .aside p {
+    margin-top: 0;
+  }
+}
+@media (max-width: 590px) {
+  header nav button:not(#sound) svg {
+    display: none;
+  }
+  header nav button:not(#sound) {
+    font-size: 0.86rem;
+  }
+  header .brand {
+    font-size: 1.14rem;
+    gap: 4px;
+  }
+  header .brand img {
+    width: 29px;
+  }
+  header nav {
+    gap: 9px;
+  }
+  .gaming .nav,
+  .nav {
+    width: 95%;
+  }
+}
+@media (max-width: 410px) {
+  header nav button:not(#sound) {
+    font-size: 0.8rem;
+  }
+  header nav {
+    gap: 7px;
+  }
+  header .brand {
+    font-size: 1rem;
+  }
+  header .brand img {
+    width: 24px;
+  }
+  .hud {
+    padding: 9px 10px 12px;
+    gap: 6px 12px;
+  }
+  .directive svg,
+  .calendar > div {
+    display: none;
+  }
+  .directive {
+    font-size: 0.875rem;
+  }
+  .arcade {
+    font-size: 1rem;
+  }
+  .arcade small {
+    font-size: 0.75rem;
+  }
+  #paperwork {
+    padding: 10px;
+    min-height: 198px;
+  }
+  #paperwork dl div {
+    display: block;
+  }
+  .applicant b {
+    font-size: 1.22rem;
+  }
+  .desk-title p {
+    font-size: 0.82rem;
+    max-width: 100%;
+  }
+  .score small {
+    font-size: 0.75rem;
+  }
+  .meter b {
+    font-size: 0.94rem;
+  }
+}
+@media (max-width: 360px) {
+  header nav button:not(#sound) svg {
+    display: block;
+    width: 21px;
+    height: 21px;
+  }
+  header nav button:not(#switchGame):not(#sound) {
+    font-size: 0;
+  }
+  header nav #switchGame svg {
+    display: none;
+  }
+  .meter strong {
+    font-size: 0.9rem;
+  }
+  .meter em {
+    padding-right: 2px;
+    font-size: 0.76rem;
+  }
+  .meter b {
+    font-size: 0.83rem;
+  }
+  .score small {
+    display: none;
+  }
+}
+.brand {
+  white-space: nowrap;
+}
+.gaming #notice {
+  top: 10px;
+  bottom: auto;
+  pointer-events: none;
+  font-size: 1rem;
+}
+#paperwork:focus {
+  outline: none;
+}
+#paperwork .quote {
+  text-wrap: pretty;
+}
+@media (min-width: 741px) and (max-height: 890px) {
+  .gaming .nav {
+    height: 58px;
+  }
+  .gaming .wrap {
+    max-width: 965px;
+  }
+  #game {
+    padding-top: 16px;
+  }
+  .desk-title {
+    margin-bottom: 14px;
+  }
+  .desk-title h1 {
+    font-size: 2.4rem;
+  }
+  .desk-title p {
+    margin-top: 3px;
+  }
+  .hud {
+    padding: 12px 20px;
+  }
+  .directive {
+    padding-block: 8px;
+  }
+  .room {
+    padding: 16px;
+  }
+  #paperwork {
+    gap: 10px;
+    padding: 18px;
+  }
+  .controlDeck {
+    padding-block: 12px 16px;
+  }
+  .arcade {
+    min-height: 52px;
+  }
+}
+@media (min-width: 741px) and (max-height: 755px) {
+  #game {
+    padding-top: 10px;
+  }
+  .desk-title > div {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .desk-title h1 {
+    font-size: 1.9rem;
+  }
+  .desk-title p {
+    font-size: 0.88rem;
+  }
+  .gaming .wrap {
+    max-width: 910px;
+  }
+  .hud {
+    padding-block: 10px;
+  }
+  .arcade {
+    min-height: 46px;
+  }
+}
+@media (max-width: 740px) and (max-height: 800px) {
+  .booth {
+    height: clamp(104px, 16svh, 128px);
+  }
+  .gaming .nav {
+    height: 48px;
+  }
+  .desk-title {
+    margin-bottom: 8px;
+  }
+  .desk-title p {
+    line-height: 1.3;
+  }
+  #game {
+    padding-top: 9px;
+  }
+  .room {
+    padding: 8px;
+  }
+  #paperwork {
+    min-height: 0;
+    gap: 6px;
+  }
+  #paperwork p {
+    line-height: 1.4;
+  }
+}

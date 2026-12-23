@@ -8,6 +8,7 @@ import { createArchive } from './archive.js';
 import { pixel } from './icons.js';
 import { byId as $, closeOnBackdrop, focusSection, initWindow, notify, play } from './ui.js';
 import { createPreview } from './poster/preview.js';
+import { initGame } from './game/view.js';
 
 const question = $('question'),
   sim = $('sim'),
@@ -303,3 +304,14 @@ $('panic').onclick = () => {
   play(260, 120);
 };
 renderMode();
+initGame({
+  openPanel,
+  line,
+  selectClassic() {
+    const next = location.hash === '#press' ? pressMode : regionalMode;
+    if (mode === next || busy) return;
+    $('answer').hidden = true;
+    $('request').hidden = false;
+    setMode(next);
+  },
+});

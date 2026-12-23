@@ -6,7 +6,7 @@
     <title>A畜模拟器</title>
     <meta
       name="description"
-      content="从地区封号到公关翻车，向虚构的 Dario 追问盗版书、周限额和源码泄露。非官方 Anthropic 讽刺模拟器。"
+      content="封号办事处今天招人！七天试用期，21 张荒唐工单，你能同时保住用户口碑和老板满意度吗？非官方讽刺游戏。"
     />
     <link rel="icon" href="/images/mark.svg" />
     <link rel="preload" href="/fonts/pixel.woff2" as="font" type="font/woff2" crossorigin />
@@ -79,11 +79,20 @@
           A畜模拟器
         </div>
         <nav aria-label="主菜单">
-          <button id="archive">
+          <button id="switchGame">
+            <svg><use href="#terminal" /></svg><span>经典模式</span>
+          </button>
+          <button id="collection" aria-label="成就册">
+            <svg><use href="#folder" /></svg>成就册
+          </button>
+          <button id="manual" aria-label="玩法">
+            <svg><use href="#info" /></svg>玩法
+          </button>
+          <button id="archive" aria-label="拒绝档案" hidden>
             <svg><use href="#folder" /></svg>
             拒绝档案
           </button>
-          <button id="about">
+          <button id="about" aria-label="关于本站" hidden>
             <svg><use href="#info" /></svg>
             关于本站
           </button>
@@ -93,10 +102,13 @@
         </nav>
       </div>
     </header>
-    <main class="wrap">
+    <main id="game" class="wrap" aria-label="封号办事处"></main>
+    <main id="legacy" class="wrap" hidden>
       <section class="hero">
         <div class="intro" id="regionIntro">
-          <h1>造福全人类<sup>＊</sup><br /><span><i>＊</i>以地图为准</span></h1>
+          <h1>
+            造福全人类<sup>＊</sup><br /><span><i>＊</i>以地图为准</span>
+          </h1>
           <p>
             中国大陆用户问「我也算吗？」
             <br />
@@ -124,7 +136,9 @@
           </p>
         </div>
         <div class="intro" id="pressIntro" hidden>
-          <h1>有问必答<sup>＊</sup><br /><span><i>＊</i>答非所问</span></h1>
+          <h1>
+            有问必答<sup>＊</sup><br /><span><i>＊</i>答非所问</span>
+          </h1>
           <p>
             欢迎参加 <strong>Anthropic</strong> 模拟记者会。<br />
             你负责刨根问底，<strong>Dario</strong> 负责拔麦克风。
