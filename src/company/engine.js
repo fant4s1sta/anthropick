@@ -1,5 +1,6 @@
 import { catalog } from '../game/deck.js';
 import { events } from './events.js';
+import { initialRivals, marketRound, standing } from './market.js';
 
 export const prices = [
   { label: '普惠', fee: 9, rate: 30, growth: 3, rep: 2 },
@@ -163,7 +164,7 @@ export function createCompany(rng = Math.random) {
   });
   return start(news, tickets);
 }
-function start(news, tickets, legacyMonths = 0) {
+function start(news, tickets, legacyMonths = 0, marketFrom = 1) {
   return {
     news,
     tickets,
@@ -172,6 +173,9 @@ function start(news, tickets, legacyMonths = 0) {
     price: 1,
     focus: 0,
     legacyMonths,
+    marketFrom,
+    guard: 0,
+    rivals: initialRivals(),
     shift: 0,
     pending: [],
     releases: [],
@@ -245,7 +249,6 @@ export function forecast(s) {
   const payroll = 4 * s.engineers + 3 * s.support;
   const compute = 4 * s.servers + Math.ceil(served * (0.6 + 0.15 * (s.model - 1)));
   const rent = 6;
-  const profit = revenue - payroll - compute - rent - productCost;
   const reviewed = s.shift === 2 ? Math.min(2, s.pending.length) : 0;
   const teamResearch = s.engineers * (s.morale < 35 ? 3 : 6) + research;
   const change = {
@@ -260,10 +263,19 @@ export function forecast(s) {
     morale: (backlog ? -Math.ceil(backlog / 2) : 2) - (queue ? 5 : 0),
     research: s.model === 4 ? 0 : Math.max(0, teamResearch + [0, 9, -6][s.shift]),
   };
+  // 先收月费，再计算自然增长、转投和跳槽。人事变动从下月开始影响工资与研发。
+  const organicUsers = Math.max(0, s.users + change.users);
+  const market = marketRound(s, price.fee, organicUsers, queue);
+  const profit = revenue - payroll - compute - rent - productCost - (market?.cost ?? 0);
+  if (market) {
+    change.users = organicUsers + market.transfer - s.users;
+    change.engineers = -market.lost;
+  }
   const next = apply({ ...s, profit }, change);
   const quarter = s.month % 3 === 0;
   const bonus = quarter && goalFor(s).test(next) ? 18 : 0;
   return {
+    market,
     subscriptions,
     inputTokens,
     outputTokens,
@@ -292,7 +304,9 @@ function outcome(s) {
   if (s.reputation === 0 || s.users === 0) return 'boycott';
   if (s.morale === 0) return 'strike';
   if (s.month < 12) return null;
-  if (s.model >= 3 && s.users >= 24 && s.reputation >= 65 && s.profit > 0) return 'listed';
+  const competitive = s.month < s.marketFrom || s.users * 4 >= standing(s.users, s.rivals).total;
+  if (s.model >= 3 && s.users >= 24 && s.reputation >= 65 && s.profit > 0 && competitive)
+    return 'listed';
   if (s.model >= 4) return 'lab';
   if (s.reputation >= 80) return 'beloved';
   if (s.profit >= 15) return 'tycoon';
@@ -308,6 +322,8 @@ function closeMonth(s, decision) {
   const after = apply(s, response.effect);
   const f = forecast(after);
   const next = apply({ ...after, profit: f.profit, cash: f.closing, phase: 'report' }, f.change);
+  // 旧版已结算的月份不受竞争影响，给未登场的对手补齐基础规模。
+  next.rivals = f.market?.rivals ?? s.rivals.map((r) => ({ ...r, users: r.users + 2 }));
   // 评测只消费已有样本。当月新增任务留待下月，旧档已结算部分不追溯处罚。
   next.pending = s.pending.slice(f.reviewed);
   if (s.shift === 1) next.pending.push({ kind: 'code', month: s.month });
@@ -316,6 +332,7 @@ function closeMonth(s, decision) {
   const item = {
     ...f,
     month: s.month,
+    engineers: next.engineers,
     price: s.price,
     focus: s.focus,
     shift: s.shift,
@@ -349,13 +366,13 @@ export function stepCompany(s, id) {
       const i = log.findLastIndex((a) => Object.hasOwn(projects, a));
       if (!s.plans.length || i < 0) return s;
       log.splice(i, 1);
-      return replay(s.news, s.tickets, log, s.legacyMonths);
+      return replay(s.news, s.tickets, log, s.legacyMonths, s.marketFrom);
     }
-    if (/^(price|shift)[012]$/.test(id)) {
+    if (/^(price|shift)[012]$/.test(id) || (/^guard[01]$/.test(id) && s.month >= s.marketFrom)) {
       const key = id.slice(0, -1);
       const value = Number(id.at(-1));
       if (value === s[key]) return s;
-      // 调价和排班互相独立，同月仅保留各自最终选择。
+      // 调价、排班和竞争对策互相独立，同月仅保留各自最终选择。
       const n = s.log.lastIndexOf('continue') + 1;
       const log = [...s.log.slice(0, n), ...s.log.slice(n).filter((a) => !a.startsWith(key))];
       if (value !== (key === 'price' ? (s.history.at(-1)?.price ?? 1) : 0)) log.push(id);
@@ -397,6 +414,7 @@ export function stepCompany(s, id) {
           openCash: s.cash,
           plans: [],
           shift: 0,
+          guard: 0,
           choice: null,
           focus: newQuarter ? 0 : s.focus,
           phase: newQuarter ? 'strategy' : 'plan',
@@ -405,8 +423,8 @@ export function stepCompany(s, id) {
   return next ? { ...next, log: [...s.log, id] } : s;
 }
 
-function replay(news, tickets, log, legacyMonths) {
-  let s = start(news, tickets, legacyMonths);
+function replay(news, tickets, log, legacyMonths, marketFrom) {
+  let s = start(news, tickets, legacyMonths, marketFrom);
   for (const id of log) {
     if (id === 'undo') return null;
     if (s.month <= legacyMonths && ['shift1', 'shift2', 'pilot', 'focus3'].includes(id))
@@ -417,12 +435,13 @@ function replay(news, tickets, log, legacyMonths) {
   }
   return s;
 }
-export const snapshotCompany = ({ news, tickets, log, legacyMonths }) => ({
-  v: 2,
+export const snapshotCompany = ({ news, tickets, log, legacyMonths, marketFrom }) => ({
+  v: 3,
   news,
   tickets,
   log,
   legacyMonths,
+  marketFrom,
 });
 
 // 保留已经展示过的议题，只替换旧版未开会的季初议题。按原牌序选择，避免刷新重抽。
@@ -437,11 +456,28 @@ function migrateMeetings(s) {
   return { ...s, news };
 }
 export function restoreCompany(data) {
-  if (!data || ![1, 2].includes(data.v) || !Array.isArray(data.log) || data.log.length > 12 * 8 + 3)
+  if (
+    !data ||
+    ![1, 2, 3].includes(data.v) ||
+    !Array.isArray(data.log) ||
+    data.log.length > 12 * (data.v === 3 ? 9 : 8) + 3
+  )
     return null;
   const closed = data.log.filter((id) => id === 'ticket0' || id === 'ticket1').length;
+  // 已经提交开会的旧档不能再选择对策，从下个尚能决策的月份引入竞争。
+  const nextOpen = 1 + data.log.filter((id) => id === 'meeting').length;
+  const marketFrom = data.v === 3 ? data.marketFrom : nextOpen;
+  if (!Number.isInteger(marketFrom) || marketFrom < 1 || marketFrom > 13 || marketFrom > nextOpen)
+    return null;
+  if (data.v !== 3 && data.log.some((id) => id === 'guard1' || id === 'guard0')) return null;
   const legacyMonths = data.v === 1 ? closed : data.legacyMonths;
-  if (!Number.isInteger(legacyMonths) || legacyMonths < 0 || legacyMonths > closed) return null;
+  if (
+    !Number.isInteger(legacyMonths) ||
+    legacyMonths < 0 ||
+    legacyMonths > closed ||
+    legacyMonths >= marketFrom
+  )
+    return null;
   if (
     data.v === 1 &&
     data.log.some(
@@ -461,6 +497,6 @@ export function restoreCompany(data) {
     )
       return null;
   }
-  const s = replay(data.news, data.tickets, data.log, legacyMonths);
+  const s = replay(data.news, data.tickets, data.log, legacyMonths, marketFrom);
   return s && data.v === 1 ? migrateMeetings(s) : s;
 }

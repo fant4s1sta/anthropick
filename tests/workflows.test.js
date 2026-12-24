@@ -37,7 +37,7 @@ test('新增的十二张有出处的事件每季至少一张，全年不重复',
 test('排班不占行动，反复调整、还原和撤销项目均可回放，开会后锁定', () => {
   const initial = start();
   assert.equal(initial.shift, 0);
-  assert.equal(snapshotCompany(initial).v, 2);
+  assert.equal(snapshotCompany(initial).v, 3);
   let s = run(initial, 'support', 'hire');
   for (let i = 0; i < 110; i++) {
     s = run(s, 'price' + (i % 3), 'shift' + (i % 3));
@@ -178,7 +178,7 @@ test('按量 API 锁定一季，收入随模型和口碑变化，不与保底重
   assert.deepEqual(resume(closed), closed);
 });
 
-test('全年每月改价排班并用满行动，灰度可撤回，99 条操作仍能完整还原', () => {
+test('全年每月改价、排班、应战并用满行动，灰度可撤回，111 条操作仍能完整还原', () => {
   let s = createCompany(seeded(0));
   const projects = [
     ['servers', 'support'],
@@ -196,7 +196,9 @@ test('全年每月改价排班并用满行动，灰度可撤回，99 条操作�
   ];
   for (const [i, moves] of projects.entries()) {
     if (s.phase === 'strategy') s = step(s, 'focus3');
-    s = run(s, i % 2 ? 'price1' : 'price0', i % 2 ? 'shift2' : 'shift1');
+    assert.equal(s.guard, 0);
+    s = run(s, i % 2 ? 'price1' : 'price0', i % 2 ? 'shift2' : 'shift1', 'guard1');
+    assert.equal(s.guard, 1);
     for (const move of moves) {
       assert.equal(reason(s, move), '');
       const next = step(s, move);
@@ -206,7 +208,14 @@ test('全年每月改价排班并用满行动，灰度可撤回，99 条操作�
     s = step(judge(run(s, 'meeting', 'event0'), true), 'continue');
   }
   assert.equal(s.phase, 'end');
-  assert.equal(s.log.length, 99);
+  assert.equal(s.log.length, 111);
+  for (const bill of s.history) {
+    assert.ok(bill.market.cost > 0);
+    assert.equal(
+      bill.profit,
+      bill.revenue - bill.payroll - bill.compute - bill.rent - bill.productCost - bill.market.cost,
+    );
+  }
   assert.deepEqual(resume(s), s);
 });
 
@@ -254,14 +263,15 @@ test('旧版第一季的三次错判和一次发布按原规则回放，新季�
     [4, 55, 15, 44, 68, 2, 30],
   );
   assert.deepEqual(s.pending, []);
-  assert.equal(snapshotCompany(s).v, 2);
+  assert.equal(snapshotCompany(s).v, 3);
+  assert.equal(snapshotCompany(s).marketFrom, 4);
   assert.equal(snapshotCompany(s).legacyMonths, 3);
   assert.deepEqual(resume(s), s);
   const fresh = judge(run(s, 'focus3', 'shift1', 'meeting', 'event0'), false);
   assert.equal(fresh.pending.length, 2);
   assert.deepEqual(resume(fresh), fresh);
   // 伪造旧版月数不能绕过新版排班、发布或季度定价的结算。
-  const snapshot = snapshotCompany(s);
+  const snapshot = { v: 2, news: s.news, tickets: s.tickets };
   for (const log of [
     ['shift1', ...s.log],
     ['shift2', ...s.log],
@@ -280,11 +290,90 @@ test('升级旧档只更新尚未展示的季初议题，保留开到一半的�
   const save = (log) => restoreCompany({ v: 1, news: deck, tickets: deck, log });
   for (const log of [[], ['meeting'], ['meeting', 'event1']]) {
     const s = save(log);
+    assert.equal(s.marketFrom, log.length ? 2 : 1);
     if (log.length) assert.equal(s.news[0], 0);
     else assert.ok(events[s.news[0]].source);
     for (const i of [3, 6, 9]) assert.ok(events[s.news[i]].source);
     assert.equal(new Set(s.news).size, 12);
     assert.deepEqual(s.tickets, deck);
     assert.deepEqual(resume(s), s);
+  }
+});
+
+test('V2 存档不追溯市场竞争，已开会的当月仍按原规则结算', () => {
+  // V2 实际对局，含灰度、全量、并行、复核、错判及两类 API 业务。
+  const months = [
+    'price0 shift1 train support meeting event0 ticket1 continue',
+    'shift1 train hire meeting event1 ticket0 continue',
+    'shift2 pilot meeting event0 ticket0 continue',
+    'focus3 shift1 servers support meeting event1 ticket0 continue',
+    'shift1 raise meeting event0 ticket0 continue',
+    'shift2 servers meeting event0 ticket0 continue',
+    'focus2 price1 servers train meeting event0 ticket0 continue',
+    'launch support meeting event0 ticket0 continue',
+    'servers rest meeting event0 ticket0 continue',
+    'focus3 servers train meeting event0 ticket0 continue',
+    'shift1 train rest meeting event0 ticket0 continue',
+    'pilot support meeting event0 ticket0 continue',
+  ].map((row) => row.split(' '));
+  const saved = {
+    v: 2,
+    news: [24, 0, 1, 25, 2, 3, 26, 4, 5, 27, 6, 7],
+    tickets: Array.from({ length: 12 }, (_, i) => i),
+    legacyMonths: 0,
+    log: months.flat(),
+  };
+  const end = restoreCompany(saved);
+  assert.equal(end.phase, 'end');
+  assert.equal(end.ending, 'lab');
+  assert.equal(end.marketFrom, 13);
+  assert.deepEqual(
+    [end.cash, end.users, end.reputation, end.morale, end.model, end.engineers],
+    [342, 44, 56, 23, 4, 3],
+  );
+  assert.deepEqual(
+    end.history.map((bill) => bill.closing),
+    [57, 19, 39, 8, 56, 71, 88, 103, 164, 197, 267, 342],
+  );
+  assert.deepEqual(end.pending, [
+    { kind: 'code', month: 11 },
+    { kind: 'missed', month: 12 },
+  ]);
+  assert.deepEqual(resume(end), end);
+  // 同一局从四月起改为尊享定价。旧版允许不足 25% 市占率的公司上市。
+  const premium = saved.log.filter((move) => move !== 'price1');
+  premium.splice(premium.indexOf('focus3') + 1, 0, 'price2');
+  const listed = restoreCompany({ ...saved, log: premium });
+  assert.equal(listed.ending, 'listed');
+  assert.deepEqual([listed.cash, listed.users, listed.reputation], [349, 32, 87]);
+  assert.ok(listed.users * 3 < listed.rivals.reduce((sum, rival) => sum + rival.users, 0));
+  assert.deepEqual(resume(listed), listed);
+  const firstHalf = months.slice(0, 6).flat();
+  const july = months[6];
+  for (const [i, phase] of [
+    [0, 'strategy'],
+    [4, 'plan'],
+    [5, 'event'],
+    [6, 'ticket'],
+    [7, 'report'],
+  ]) {
+    const log = [...firstHalf, ...july.slice(0, i)];
+    const s = restoreCompany({ ...saved, log });
+    assert.equal(s.phase, phase);
+    assert.equal(s.marketFrom, i < 5 ? 7 : 8);
+    assert.deepEqual(s.history, end.history.slice(0, i === 7 ? 7 : 6));
+    assert.deepEqual(resume(s), s);
+    if (phase === 'plan') {
+      assert.equal(step(s, 'guard1').guard, 1);
+      assert.equal(restoreCompany({ ...saved, log: [...log, 'guard1'] }), null);
+    }
+    if (i >= 5) {
+      const august = run(s, ...july.slice(i));
+      assert.equal(august.cash, 88);
+      assert.equal(august.users, 27);
+      assert.equal(august.marketFrom, 8);
+      assert.ok(forecast(august).market);
+      assert.deepEqual(resume(august), august);
+    }
   }
 });

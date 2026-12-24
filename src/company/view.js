@@ -25,6 +25,8 @@ import {
 import { openBooks, openGuide, download } from './reports.js';
 import { openCases, openSource, openRelease } from './work.js';
 import '../styles/company.css';
+import { ticker, shareStat, battle, openMarket, marketResult } from './market-view.js';
+import { brands, shareText } from './market.js';
 
 const key = 'anthropick-company-v1';
 const sign = (n) => (n > 0 ? '+' + n : String(n));
@@ -49,15 +51,17 @@ const tool = (id, label, disabled = false, cls = '') =>
 function header(s) {
   const q = Math.ceil(s.month / 3);
   return `<div class="desk-title">
-   <div><h1>今天你当 CEO</h1><p>经营 Anthropic 一整年，争取敲钟上市，别先敲响警钟。</p></div>
+   <h1>今天你当 CEO</h1>
+   ${ticker(s)}
    ${tool('reset', icon('shuffle') + '重新开局', false, 'restart')}
  </div>
- <div class="hq-stats">
+ <div class="hq-stats${s.month >= s.marketFrom ? ' has-market' : ''}">
   <div class="hq-date"><strong>${print(s.month)} <small>/ 12 月</small></strong><div>${Array.from({ length: 12 }, (_, i) => `<i class="${i < s.month ? 'lit' : ''}"></i>`).join('')}</div></div>
   <div><b class="coin" aria-hidden="true">¥</b><div>可用现金<strong>${s.cash} 万</strong></div></div>
   <div>${pixel('face')}<div>月活用户<strong>${s.users} 万</strong></div></div>
   <div>${icon('heart')}<div>用户口碑<strong>${s.reputation} <small>/ 100</small></strong></div></div>
   <div>${pixel('cup')}<div>员工士气<strong>${s.morale} <small>/ 100</small></strong></div></div>
+  ${shareStat(s)}
  </div>
  <div class="hq-goal">${icon('loud')}<b>Q${q} 目标</b><span>${goalFor(s).label}</span><em>${s.ending ? '本年已结算' : q * 3 + ' 月达标奖 18 万'}</em></div>`;
 }
@@ -177,6 +181,11 @@ function review(s) {
     ['危机与工单', sign(h.incident + h.ticket) + ' 万'],
   ];
   if (h.quarter) details.push(['季度奖金', h.bonus ? '+18 万' : '未达标']);
+  if (h.market)
+    details.push([
+      brands[h.market.index].name + ' · ' + marketResult(h.market),
+      shareText(h.market.standing.tenths[0]),
+    ]);
   const card = ticketFor(s);
   return `<div class="hq-sub"><h2>${s.month} 月结算</h2><span>现金 ${h.opening} 万至 ${h.closing} 万</span></div>
  <div class="balance">${details.map(([k, v]) => `<p>${k}<b>${v}</b></p>`).join('')}</div>
@@ -185,13 +194,15 @@ function review(s) {
 }
 function final(s, best) {
   const [title, story] = yearsEnd[s.ending];
+  const market = s.history.at(-1).market;
   const reached = s.history.filter((r) => r.bonus).length;
   return `<div class="hq-sub"><h2>${s.month} 月 · 董事会评语</h2><span>达标 ${reached} / 4 季</span></div>
  <h3>${title}</h3><p class="hq-story">${story}</p>
  <div class="balance"><p>累计营业收入<b>${s.history.reduce((a, h) => a + h.revenue, 0)} 万</b></p>
+ ${market ? `<p>年内最终市场份额<b>${shareText(market.standing.tenths[0])} · 第 ${market.standing.rank} 名</b></p>` : ''}
  <p>个人股权价值<b>${netWorth(s)} 万</b></p>
  <p>历届最高<b>${best} 万</b></p></div>
- <p class="flow">上市条件　经营到 12 月，模型至少 3.0、月活至少 24 万、口碑至少 65，当月经营盈利。</p>`;
+ <p class="flow">上市条件　经营到 12 月，模型至少 3.0、月活至少 24 万、口碑至少 65${market ? '、份额至少 25%' : ''}，当月经营盈利。</p>`;
 }
 
 function hint(s, f) {
@@ -246,8 +257,9 @@ function bottom(s, f) {
         : '';
   return `<div class="hq-bottom">
    ${tool('books', `<small>${done ? '股权价值' : report ? '当月经营利润' : s.phase === 'strategy' ? '对话基准利润' : '预计经营利润'}</small><strong class="${amount < 0 ? 'negative' : ''}">${done ? amount : sign(amount)} 万</strong>`, false, 'profit')}
-   <div class="brief">${s.phase === 'ticket' ? '<b>Dario 批注（虚构）</b>' : ''}${hint(s, f)}</div>
+   <div class="brief">${s.phase === 'ticket' ? '<b>Dario 批注（虚构）</b>' : ''}${battle(s, f, hint(s, f))}</div>
    ${primary}
+   ${s.phase === 'plan' && f.market && (f.closing < 0 || f.queue || f.backlog || s.morale < 35 || s.research === 100) ? `<div class="market-warning">${hint(s, f)}</div>` : ''}
   </div>`;
 }
 
@@ -323,6 +335,11 @@ export function initCompany({ openPanel, line }) {
     }
     if (id === 'again') return fresh();
     if (id === 'books') return books();
+    if (id === 'market')
+      return openMarket(s, openPanel, line, (choice) => {
+        $('popup').close();
+        commitAction(choice);
+      });
     if (id === 'cases') return openCases(s, openPanel, line);
     if (id === 'source') return openSource(eventFor(s).source, openPanel, line);
     if (id === 'launch')

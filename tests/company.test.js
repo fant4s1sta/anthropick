@@ -172,6 +172,8 @@ test('事件和工单各结算一次，月报与选择后的预测一致', () =>
 test('存档只接受可回放的牌组和操作，忽略伪造现金与结局', () => {
   const s = start();
   const saved = snapshotCompany(s);
+  const firstMonth = snapshotCompany(['guard1', 'meeting', 'event0', 'ticket1'].reduce(step, s));
+  assert.ok(restoreCompany(firstMonth));
   assert.deepEqual(restoreCompany({ ...saved, cash: 100000, ending: 'listed' }), s);
   for (const bad of [
     null,
@@ -181,6 +183,10 @@ test('存档只接受可回放的牌组和操作，忽略伪造现金与结局',
     { ...saved, legacyMonths: 1 },
     { ...saved, legacyMonths: 0.5 },
     { ...saved, legacyMonths: '0' },
+    { ...saved, marketFrom: 0 },
+    { ...saved, marketFrom: 2 },
+    { ...saved, marketFrom: '1' },
+    { ...firstMonth, legacyMonths: 1 },
     { ...saved, tickets: Array(12).fill(0) },
     { ...saved, news: [...s.news.slice(1), events.length] },
     ...[
@@ -190,7 +196,7 @@ test('存档只接受可回放的牌组和操作，忽略伪造现金与结局',
       ['hire', 'hire'],
       ['__proto__'],
       [null],
-      Array(100).fill('price2'),
+      Array.from({ length: 112 }, (_, i) => (i % 2 ? 'price1' : 'price2')),
     ].map((log) => ({ ...saved, log })),
   ])
     assert.equal(restoreCompany(bad), null);
@@ -253,10 +259,12 @@ test('从一月经营到结局，逐月对账，主动扩容能上市，盲目�
       endings.add(s.ending);
       assert.equal(s.month, s.history.length);
       assert.equal(step(s, 'continue'), s);
-      assert.ok(s.log.length <= 12 * 8 + 3);
+      assert.ok(s.log.length <= 12 * 9 + 3);
       if (s.ending === 'listed') {
         assert.equal(s.month, 12);
         assert.ok(s.model >= 3 && s.users >= 24 && s.reputation >= 65 && s.profit > 0);
+        const total = s.rivals.reduce((sum, rival) => sum + rival.users, s.users);
+        assert.ok(4 * s.users >= total);
         assert.ok(netWorth(s) > 0);
       } else if (s.ending === 'bankrupt') {
         assert.ok(s.cash < 0);
@@ -276,6 +284,7 @@ test('不同经营路线可以触发全部八个结局，结局均能从存档�
       if (s.phase === 'strategy') s = step(s, 'focus' + Math.floor(rng() * 4));
       s = step(s, 'price' + Math.floor(rng() * 3));
       s = step(s, 'shift' + Math.floor(rng() * 3));
+      if (rng() < 0.5) s = step(s, 'guard1');
       for (let i = 0; i < 2; i++) {
         const moves = [
           s.cash < 35 && 'raise',

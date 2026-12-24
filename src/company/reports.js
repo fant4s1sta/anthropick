@@ -10,15 +10,28 @@ import {
   ticketFor,
 } from './engine.js';
 import { addReferences, sourceNote } from './work.js';
+import { brands, shareText, tactics } from './market.js';
 const sign = (n) => (n > 0 ? '+' + n : String(n));
 
 export function openGuide(openPanel, line) {
   openPanel(
     'CEO 上岗手册',
-    '一年 12 回合。年末 Claude 达到 3.0、月活不少于 24 万、口碑不低于 65，且 12 月经营利润为正，即可敲钟上市。',
+    '一年 12 回合。年末 Claude 达到 3.0、月活不少于 24 万、口碑不低于 65、市场份额不低于 25%，且 12 月经营利润为正，即可敲钟上市。',
     '每月先调价和排班，再做最多两项投入。开会前可以撤销投入，也可以直接开会。处理完议题和 CEO 工单后自动结算。每季度第一场全员会议题取材自公开资料，情节、批注与数值均属虚构。',
   );
   for (const [title, body] of [
+    [
+      '市场份额与对手',
+      '点对手头像或「市场份额」查看四家公司的排名、产品和月费。份额按各家月活占比计算，上市按精确值判定。每家公司每季出手一次。CloseAI 偏爱发版，Giggle 爱挖人，ShallowSeek 主打低价。对手也会看你的定价和士气换招。',
+    ],
+    [
+      '如何应对竞争',
+      '发版月可抢先发版或扩容，价格战可调低月费，挖角时士气达标或安排双休能留人。你也能花 12 万发迁移补贴、花 9 万送留客券，分别改善发版或价格战的转投结果 2 万人，最多反抢 1 万。10 万留任奖可阻止挖角。专项对策不占行动，开会前可以撤回，月底计入经营支出。',
+    ],
+    [
+      '月底如何结算',
+      '先按当月配置收取订阅费，再计算用户增长和转投。对手挖角成功会带走一名研发和 1 万用户，工资与研发速度从下月改变。最后一名研发不会离职。预告中的影响可能随投放、会议与工单改变。',
+    ],
     [
       'Ants 的三种排班',
       'Ants 是 Anthropic 员工的昵称。每月默认由工程师与研究员结对研发。选择 @Claude 并行可多得 9 点研发，月底增加 1 条待复核任务，即使研发已满也会入队。安排回归评测会让本月研发增量减少 6 点，最多复核 2 条往月积压，每条恢复 2 点口碑。排班可在开会前改，不占行动。',
@@ -101,6 +114,7 @@ export function openBooks(s, openPanel, line) {
         ]
       : []),
     ...(f.productCost ? [['Code 专项', '−' + f.productCost + ' 万']] : []),
+    ...(f.market?.cost ? [[tactics[f.market.kind].label, '−' + f.market.cost + ' 万']] : []),
     ['人员工资', '−' + f.payroll + ' 万'],
     ['机柜与推理', '−' + f.compute + ' 万'],
     ['房租杂费', '−' + f.rent + ' 万'],
@@ -121,6 +135,7 @@ export function openBooks(s, openPanel, line) {
     ['季度奖金', sign(f.bonus) + ' 万'],
     [closed ? '月末现金' : '预计月末现金', f.closing + ' 万'],
   ]);
+  if (f.market) marketNote(f.market, line, undefined, closed);
   line(
     '算力排队 ' +
       f.queue +
@@ -170,6 +185,7 @@ export function openBooks(s, openPanel, line) {
     const past = { ...s, month: h.month };
     const e = eventFor(past);
     line(e.title + ' · ' + e.choices[h.choice].label, 'p', d);
+    if (h.market) marketNote(h.market, line, d, true);
     sourceNote(e.source, line, d);
     line('特批工单 · ' + ticketFor(past).name + ' · ' + (h.decision ? '封号' : '放行'), 'p', d);
     if (h.month > s.legacyMonths)
@@ -208,6 +224,28 @@ export function openBooks(s, openPanel, line) {
   }
 }
 
+function marketNote(m, line, parent, closed) {
+  const strategy = m.cost ? tactics[m.kind].label + ' −' + m.cost + ' 万' : '未付费应对';
+  line(
+    brands[m.index].name +
+      ' · ' +
+      m.title +
+      '。' +
+      strategy +
+      '。' +
+      (closed ? '月末' : '预计') +
+      '我方份额 ' +
+      shareText(m.standing.tenths[0]) +
+      '，转投净增 ' +
+      sign(m.transfer) +
+      ' 万人' +
+      (m.lost ? '，研发 −1' : '') +
+      '。',
+    'p',
+    parent,
+  );
+}
+
 export function download(s, office) {
   const canvas = document.createElement('canvas');
   canvas.width = 900;
@@ -232,7 +270,15 @@ export function download(s, office) {
   line('股权价值 ' + netWorth(s) + ' 万   持股 ' + s.equity + '%', 830, 44, '#aa412b');
   line('Claude ' + s.model + '.0   月活 ' + s.users + ' 万   口碑 ' + s.reputation, 914, 35);
   line('现金 ' + s.cash + ' 万   经营利润 ' + sign(s.profit) + ' 万', 984, 35);
-  line('非官方讽刺游戏  ·  所有数据均为虚构', 1070, 25);
+  const standing = s.history.at(-1).market?.standing;
+  if (standing)
+    line(
+      '市场份额 ' + shareText(standing.tenths[0]) + '   行业第 ' + standing.rank + ' 名',
+      1040,
+      35,
+      '#553987',
+    );
+  line('非官方讽刺游戏  ·  所有数据均为虚构', 1084, 25);
   const a = document.createElement('a');
   a.download = 'CEO战报-' + yearsEnd[s.ending][0] + '.png';
   a.href = canvas.toDataURL();
