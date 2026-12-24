@@ -11,11 +11,15 @@ export const brands = [
   },
   {
     name: 'ShallowSeek',
-    product: '省省R',
+    product: 'CheapSeek-R1',
     specialty: 'price',
     motto: '别人追赶榜首，我们追赶小数点。',
   },
 ];
+// 型号末尾已有数字时，用 v 区分型号与游戏里的发版次数。
+export const modelLabel = (product, version) =>
+  `${product} ${/\d$/.test(product) ? 'v' : ''}${version}.0`;
+
 export const tactics = {
   launch: { name: '发布新模型', label: '迁移补贴', cost: 12 },
   price: { name: '价格战', label: '留客券', cost: 9 },
@@ -83,7 +87,7 @@ export function marketRound(s, fee, organicUsers, queue) {
   let title, advice, reason;
   if (kind === 'launch') {
     actor.model++;
-    title = '发布 ' + brands[index].product + ' ' + actor.model + '.0';
+    title = '发布 ' + modelLabel(brands[index].product, actor.model);
     const releasing = s.plans.includes('launch') || s.plans.includes('pilot');
     transfer = releasing
       ? 1

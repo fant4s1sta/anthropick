@@ -130,6 +130,12 @@
   width: 52px;
   height: 52px;
 }
+.intel b,
+.market-news b {
+  display: block;
+  word-break: keep-all;
+  text-wrap: balance;
+}
 #inside .market-news p,
 #inside .market-panel p {
   line-height: 1.45;

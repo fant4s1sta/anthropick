@@ -1,4 +1,4 @@
-import { brands, standing, shareText, tactics } from './market.js';
+import { brands, modelLabel, standing, shareText, tactics } from './market.js';
 import { rivalIcon } from './rival-icons.js';
 import { forecast, prices } from './engine.js';
 import '../styles/market.css';
@@ -65,7 +65,7 @@ function scoreboard(s) {
     .map(
       ({ name, i, users, fee, product, model, engineers }) => `<div class="ranking firm-${i}">
    ${i === 0 ? '<img src="./images/mark.svg" alt="">' : rivalIcon(i - 1)}
-   <div><b>${name}</b><span>${product} ${model}.0 · ¥${fee} · 研发&nbsp;${engineers}</span></div>
+   <div><b>${name}</b><span>${modelLabel(product, model)} · ¥${fee} · 研发&nbsp;${engineers}</span></div>
    <div><b>${shareText(board.tenths[i])}</b><span>${users} 万人</span></div>
    </div>`,
     )
