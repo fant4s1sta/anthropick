@@ -6,7 +6,7 @@
     <title>A畜模拟器</title>
     <meta
       name="description"
-      content="封号办事处今天招人！七天试用期，21 张荒唐工单，你能同时保住用户口碑和老板满意度吗？非官方讽刺游戏。"
+      content="今天你当 CEO。模拟经营 Anthropic 一整年，招人、扩机房、发布模型，亲自批工单。非官方像素经营游戏。"
     />
     <link rel="icon" href="/images/mark.svg" />
     <link rel="preload" href="/fonts/pixel.woff2" as="font" type="font/woff2" crossorigin />
@@ -65,6 +65,15 @@
           A畜模拟器
         </div>
         <nav aria-label="主菜单">
+          <button id="changeMode">
+            <svg><use href="#shuffle" /></svg><span>封号办事处</span>
+          </button>
+          <button id="accounts" aria-label="财报">
+            <svg><use href="#folder" /></svg>财报
+          </button>
+          <button id="guide" aria-label="经营玩法">
+            <svg><use href="#info" /></svg>玩法
+          </button>
           <button id="ledger" aria-label="工单簿">
             <svg><use href="#paper" /></svg><span>工单簿</span>
           </button>
@@ -80,7 +89,8 @@
         </nav>
       </div>
     </header>
-    <main id="game" class="wrap" aria-label="封号办事处"></main>
+    <main id="hq" class="wrap" aria-label="Anthropic 经营模拟"></main>
+    <main id="game" class="wrap" aria-label="封号办事处" hidden></main>
     <footer class="wrap">
       <span>非官方讽刺作品，情节与台词均为虚构</span>
       <span>
