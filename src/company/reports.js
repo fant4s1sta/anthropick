@@ -1,6 +1,7 @@
 import {
   forecast,
   products,
+  shifts,
   prices,
   netWorth,
   yearsEnd,
@@ -8,18 +9,31 @@ import {
   eventFor,
   ticketFor,
 } from './engine.js';
+import { addReferences, sourceNote } from './work.js';
 const sign = (n) => (n > 0 ? '+' + n : String(n));
 
 export function openGuide(openPanel, line) {
   openPanel(
     'CEO 上岗手册',
     '一年 12 回合。年末 Claude 达到 3.0、月活不少于 24 万、口碑不低于 65，且 12 月经营利润为正，即可敲钟上市。',
-    '每月先调价，再做最多两项决策。项目当场扣款，在召开董事会前能撤销。也可以不投资，直接开会。处理突发事件和 CEO 工单后自动结算。',
+    '每月先调价和排班，再做最多两项投入。开会前可以撤销投入，也可以直接开会。处理完议题和 CEO 工单后自动结算。每季度第一场全员会议题取材自公开资料，情节、批注与数值均属虚构。',
   );
   for (const [title, body] of [
     [
+      'Ants 的三种排班',
+      'Ants 是 Anthropic 员工的昵称。每月默认由工程师与研究员结对研发。选择 @Claude 并行可多得 9 点研发，月底增加 1 条待复核任务，即使研发已满也会入队。安排回归评测会让本月研发增量减少 6 点，最多复核 2 条往月积压，每条恢复 2 点口碑。排班可在开会前改，不占行动。',
+    ],
+    [
+      '误判、评测与系统卡',
+      '误封正常用户和漏放违规账号，月底各增 1 条复核记录。发版前点「系统卡」核对。全量发版带来 4 万用户和 5 点口碑，每条积压抵扣 4 点口碑，最多扣 20 点。灰度发版带来 2 万用户和 3 点口碑，立即清理最早 2 条积压。两种方案都需要一次行动和 10 万现金。',
+    ],
+    [
       '季度业务',
-      '第一季从 Claude 对话起步。4、7、10 月各选一次，持续三个月。继续做对话没有额外成本。Claude Code 每月投入 6 万，多吸引 1 万用户、额外增加 9 点研发。企业 API 占一个机柜，每月保底收入 22 万，个人用户容量减少 6 万。',
+      '第一季从 Claude 对话起步。4、7、10 月各选一次，持续三个月。继续做对话没有额外成本。Claude Code 每月投入 6 万，多吸引 1 万用户、额外增加 9 点研发。企业 API 占一个机柜，个人用户容量减少 6 万。保底合同固定收 22 万，按量合同看实际用量。两者只能选一种。',
+    ],
+    [
+      '按量合同怎么算',
+      '输入量以亿 token 为单位，等于模型代数乘 3，加入口碑除以 10 的整数部分。输出量取输入的十分之一。每亿输入收 1 万，每亿输出收 5 万，合计四舍五入到万元。仅为游戏定价。',
     ],
     [
       '现金与融资',
@@ -35,7 +49,7 @@ export function openGuide(openPanel, line) {
     ],
     [
       '模型与研发',
-      '每位研发每月提供 6 点研究进度，士气低于 35 时减半。攒到 100 点可手动发布下一代，最高 4.0。升级能带来用户和口碑，同时提高每位用户的推理成本。',
+      '每位研发每月提供 6 点研究进度，士气低于 35 时减半。攒到 100 点可手动发布下一代，最高 4.0。升级能带来用户，同时提高每位用户的推理成本。',
     ],
     [
       '生存与结局',
@@ -50,6 +64,7 @@ export function openGuide(openPanel, line) {
     line(title, 'summary', d);
     line(body, 'p', d);
   }
+  addReferences(line);
 }
 
 export function openBooks(s, openPanel, line) {
@@ -79,6 +94,12 @@ export function openBooks(s, openPanel, line) {
       f.served + '万 × ' + price.rate + '% × ¥' + price.fee + ' ≈ ' + f.subscriptions + ' 万',
     ],
     ...(f.contract ? [['企业保底款', '+' + f.contract + ' 万']] : []),
+    ...(f.apiRevenue
+      ? [
+          ['按量 API', '+' + f.apiRevenue + ' 万'],
+          ['输入 / 输出', f.inputTokens + ' / ' + f.outputTokens + ' 亿 token'],
+        ]
+      : []),
     ...(f.productCost ? [['Code 专项', '−' + f.productCost + ' 万']] : []),
     ['人员工资', '−' + f.payroll + ' 万'],
     ['机柜与推理', '−' + f.compute + ' 万'],
@@ -149,7 +170,33 @@ export function openBooks(s, openPanel, line) {
     const past = { ...s, month: h.month };
     const e = eventFor(past);
     line(e.title + ' · ' + e.choices[h.choice].label, 'p', d);
+    sourceNote(e.source, line, d);
     line('特批工单 · ' + ticketFor(past).name + ' · ' + (h.decision ? '封号' : '放行'), 'p', d);
+    if (h.month > s.legacyMonths)
+      line(
+        shifts[h.shift] +
+          ' · 月底复核 ' +
+          h.reviewed +
+          ' 条，新增 ' +
+          h.added +
+          ' 条，积压 ' +
+          h.pending +
+          ' 条。',
+        'p',
+        d,
+      );
+    if (h.apiRevenue)
+      line(
+        '按量收入 ' +
+          h.apiRevenue +
+          ' 万 · 输入 ' +
+          h.inputTokens +
+          ' 亿，输出 ' +
+          h.outputTokens +
+          ' 亿 token。',
+        'p',
+        d,
+      );
     table(d, [
       ['营业收入', h.revenue],
       ['经营支出', h.revenue - h.profit],

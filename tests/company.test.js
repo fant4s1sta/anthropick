@@ -23,7 +23,7 @@ const start = () => createCompany(seeded(0));
 const roundTrip = (s) => restoreCompany(JSON.parse(JSON.stringify(snapshotCompany(s))));
 
 test('经营局每月一件突发事件和一张工单，全年不重复', () => {
-  assert.equal(events.length, 24);
+  assert.equal(events.length, 36);
   for (const event of events) {
     assert.equal(event.choices.length, 2);
     for (const choice of event.choices) {
@@ -177,6 +177,10 @@ test('存档只接受可回放的牌组和操作，忽略伪造现金与结局',
     null,
     {},
     { ...saved, v: 9 },
+    { ...saved, legacyMonths: -1 },
+    { ...saved, legacyMonths: 1 },
+    { ...saved, legacyMonths: 0.5 },
+    { ...saved, legacyMonths: '0' },
     { ...saved, tickets: Array(12).fill(0) },
     { ...saved, news: [...s.news.slice(1), events.length] },
     ...[
@@ -186,7 +190,7 @@ test('存档只接受可回放的牌组和操作，忽略伪造现金与结局',
       ['hire', 'hire'],
       ['__proto__'],
       [null],
-      Array(85).fill('price2'),
+      Array(100).fill('price2'),
     ].map((log) => ({ ...saved, log })),
   ])
     assert.equal(restoreCompany(bad), null);
@@ -200,7 +204,7 @@ test('从一月经营到结局，逐月对账，主动扩容能上市，盲目�
       while (s.phase !== 'end') {
         assert.ok(s.history.length < 12);
         if (s.phase === 'strategy')
-          s = step(s, 'focus' + (strategy === 'overspend' ? 0 : seed % 3));
+          s = step(s, 'focus' + (strategy === 'overspend' ? 0 : seed % 4));
         const opening = s.cash;
         if (strategy === 'overspend') {
           s = step(step(s, 'hire'), 'servers');
@@ -249,7 +253,7 @@ test('从一月经营到结局，逐月对账，主动扩容能上市，盲目�
       endings.add(s.ending);
       assert.equal(s.month, s.history.length);
       assert.equal(step(s, 'continue'), s);
-      assert.ok(s.log.length <= 87);
+      assert.ok(s.log.length <= 12 * 8 + 3);
       if (s.ending === 'listed') {
         assert.equal(s.month, 12);
         assert.ok(s.model >= 3 && s.users >= 24 && s.reputation >= 65 && s.profit > 0);
@@ -265,12 +269,13 @@ test('从一月经营到结局，逐月对账，主动扩容能上市，盲目�
 
 test('不同经营路线可以触发全部八个结局，结局均能从存档重建', () => {
   const endings = new Set();
-  for (let seed = 0; seed < 96; seed++) {
+  for (let seed = 0; seed < 320; seed++) {
     const rng = seeded(seed);
     let s = createCompany(rng);
     for (let i = 0; i < 12 && s.phase !== 'end'; i++) {
-      if (s.phase === 'strategy') s = step(s, 'focus' + Math.floor(rng() * 3));
+      if (s.phase === 'strategy') s = step(s, 'focus' + Math.floor(rng() * 4));
       s = step(s, 'price' + Math.floor(rng() * 3));
+      s = step(s, 'shift' + Math.floor(rng() * 3));
       for (let i = 0; i < 2; i++) {
         const moves = [
           s.cash < 35 && 'raise',
@@ -281,7 +286,17 @@ test('不同经营路线可以触发全部八个结局，结局均能从存档�
           s.engineers < 3 && 'hire',
           s.model < 4 && s.research <= 70 && 'train',
         ];
-        const options = ['raise', 'rest', 'train', 'support', 'hire', 'ads', 'servers', 'launch'];
+        const options = [
+          'raise',
+          'rest',
+          'train',
+          'support',
+          'hire',
+          'ads',
+          'servers',
+          'launch',
+          'pilot',
+        ];
         const move =
           (rng() < 0.64 && moves.find((k) => k && !reason(s, k))) ||
           options[Math.floor(rng() * options.length)];

@@ -31,7 +31,7 @@ export const products = [
   },
   {
     label: '企业 API',
-    title: '企业 API',
+    title: '企业 API · 保底',
     detail: '每月收 22 万保底款，独占 1 个机柜，个人用户容量少 6 万。',
     reserved: 1,
     contract: 22,
@@ -39,7 +39,30 @@ export const products = [
     growth: 0,
     research: 0,
   },
+  {
+    label: '按量 API',
+    title: '企业 API · 按量',
+    detail: '独占 1 个机柜，按输入与输出 token 计费。版本越高、口碑越好，用量越大。',
+    reserved: 1,
+    contract: 0,
+    cost: 0,
+    growth: 0,
+    research: 0,
+    metered: true,
+  },
 ];
+
+export const shifts = ['结对研发', '@Claude 并行', '回归评测'];
+export const isRelease = (id) => id === 'launch' || id === 'pilot';
+export function releaseEffect(s, id) {
+  return {
+    model: 1,
+    research: -100,
+    users: id === 'pilot' ? 2 : 4,
+    reputation: id === 'pilot' ? 3 : 5 - Math.min(20, s.pending.length * 4),
+  };
+}
+export const mistake = (s, decision) => Boolean(ticketFor(s).abuse) !== Boolean(decision);
 
 export const goals = [
   { label: '月活达到 12 万', test: (s) => s.users >= 12 },
@@ -86,23 +109,20 @@ export const projects = {
   },
   ads: { label: '投放广告', cost: 12, tip: '月活 +4 万', effect: { users: 4 } },
   train: { label: '通宵训练', cost: 12, effect: { research: 30, morale: -8 } },
-  launch: {
-    label: '发布新模型',
-    cost: 10,
-    effect: { model: 1, research: -100, users: 4, reputation: 5 },
-  },
+  launch: { label: '全量发布', cost: 10 },
+  pilot: { label: '灰度发布', cost: 10 },
   rest: { label: '全员双休', cost: 7, effect: { morale: 20 } },
   raise: { label: '新一轮融资', cost: -60, tip: '持股 −15%', effect: { equity: -15 } },
 };
 export function reason(s, key) {
   const p = projects[key];
   if (!p || s.phase !== 'plan') return '不可用';
-  if (s.plans.includes(key)) return '已执行';
+  if (s.plans.includes(key) || (isRelease(key) && s.plans.some(isRelease))) return '已执行';
   if (s.plans.length >= 2) return '行动用完';
   if (p.count && s[p.count] >= 8) return '已满编';
   if (key === 'train' && (s.research >= 100 || s.model === 4)) return '研发已满';
-  if (key === 'launch' && s.model === 4) return '已到顶级';
-  if (key === 'launch' && s.research < 100) return '研发需 100';
+  if (isRelease(key) && s.model === 4) return '已到顶级';
+  if (isRelease(key) && s.research < 100) return '研发需 100';
   if (key === 'raise' && s.equity <= 55) return '融资已满';
   if (key === 'rest' && s.morale === 100) return '士气已满';
   if (key === 'train' && s.morale <= 8) return '士气过低';
@@ -126,8 +146,12 @@ export function delta(s, effect) {
 }
 
 export function createCompany(rng = Math.random) {
+  // 每季有一次来自公开资料的讨论，保留另外八个原有讽刺事件。
   const ids = events.map((_, i) => i);
-  const news = Array.from({ length: 12 }, () => ids.splice(Math.floor(rng() * ids.length), 1)[0]);
+  const sourced = ids.filter((i) => events[i].source),
+    free = ids.filter((i) => !events[i].source);
+  const draw = (pool) => pool.splice(Math.floor(rng() * pool.length), 1)[0];
+  const news = Array.from({ length: 4 }, () => [draw(sourced), draw(free), draw(free)]).flat();
   // 独立抽取 CEO 工单，全年不重复申请人和批注，不受办事处排班限制。
   let pool = catalog.map((_, id) => id);
   const tickets = Array.from({ length: 12 }, () => {
@@ -139,7 +163,7 @@ export function createCompany(rng = Math.random) {
   });
   return start(news, tickets);
 }
-function start(news, tickets) {
+function start(news, tickets, legacyMonths = 0) {
   return {
     news,
     tickets,
@@ -147,6 +171,10 @@ function start(news, tickets) {
     phase: 'plan',
     price: 1,
     focus: 0,
+    legacyMonths,
+    shift: 0,
+    pending: [],
+    releases: [],
     plans: [],
     choice: null,
     log: [],
@@ -209,11 +237,17 @@ export function forecast(s) {
   const queue = Math.max(0, s.users - capacity);
   const backlog = Math.max(0, s.users - service);
   const subscriptions = Math.round((served * price.fee * price.rate) / 100);
-  const revenue = subscriptions + contract;
+  // 按量套餐仅用于游戏。以亿 token 计，输入每亿 1 万，输出量为输入的十分之一，每亿 5 万。
+  const inputTokens = products[s.focus].metered ? 3 * s.model + Math.floor(s.reputation / 10) : 0;
+  const outputTokens = inputTokens / 10;
+  const apiRevenue = Math.round(inputTokens + 5 * outputTokens);
+  const revenue = subscriptions + contract + apiRevenue;
   const payroll = 4 * s.engineers + 3 * s.support;
   const compute = 4 * s.servers + Math.ceil(served * (0.6 + 0.15 * (s.model - 1)));
   const rent = 6;
   const profit = revenue - payroll - compute - rent - productCost;
+  const reviewed = s.shift === 2 ? Math.min(2, s.pending.length) : 0;
+  const teamResearch = s.engineers * (s.morale < 35 ? 3 : 6) + research;
   const change = {
     users:
       price.growth +
@@ -221,15 +255,20 @@ export function forecast(s) {
       (s.model - 1) +
       Math.floor((s.reputation - 50) / 22) -
       Math.ceil(queue * 0.6),
-    reputation: price.rep + (backlog ? -Math.ceil(backlog / 3) : 2) - Math.min(18, queue * 2),
+    reputation:
+      price.rep + (backlog ? -Math.ceil(backlog / 3) : 2) - Math.min(18, queue * 2) + 2 * reviewed,
     morale: (backlog ? -Math.ceil(backlog / 2) : 2) - (queue ? 5 : 0),
-    research: s.model === 4 ? 0 : s.engineers * (s.morale < 35 ? 3 : 6) + research,
+    research: s.model === 4 ? 0 : Math.max(0, teamResearch + [0, 9, -6][s.shift]),
   };
   const next = apply({ ...s, profit }, change);
   const quarter = s.month % 3 === 0;
   const bonus = quarter && goalFor(s).test(next) ? 18 : 0;
   return {
     subscriptions,
+    inputTokens,
+    outputTokens,
+    apiRevenue,
+    reviewed,
     contract,
     revenue,
     payroll,
@@ -269,11 +308,19 @@ function closeMonth(s, decision) {
   const after = apply(s, response.effect);
   const f = forecast(after);
   const next = apply({ ...after, profit: f.profit, cash: f.closing, phase: 'report' }, f.change);
+  // 评测只消费已有样本。当月新增任务留待下月，旧档已结算部分不追溯处罚。
+  next.pending = s.pending.slice(f.reviewed);
+  if (s.shift === 1) next.pending.push({ kind: 'code', month: s.month });
+  if (s.month > s.legacyMonths && mistake(s, decision))
+    next.pending.push({ kind: decision ? 'blocked' : 'missed', month: s.month });
   const item = {
     ...f,
     month: s.month,
     price: s.price,
     focus: s.focus,
+    shift: s.shift,
+    pending: next.pending.length,
+    added: next.pending.length - s.pending.length + f.reviewed,
     plans: s.plans,
     choice: s.choice,
     decision,
@@ -294,7 +341,7 @@ function closeMonth(s, decision) {
 export function stepCompany(s, id) {
   if (typeof id !== 'string') return s;
   let next;
-  if (s.phase === 'strategy' && /^focus[012]$/.test(id)) {
+  if (s.phase === 'strategy' && /^focus[0123]$/.test(id)) {
     next = { ...s, focus: Number(id.at(-1)), phase: 'plan' };
   } else if (s.phase === 'plan') {
     if (id === 'undo') {
@@ -302,21 +349,38 @@ export function stepCompany(s, id) {
       const i = log.findLastIndex((a) => Object.hasOwn(projects, a));
       if (!s.plans.length || i < 0) return s;
       log.splice(i, 1);
-      return replay(s.news, s.tickets, log);
+      return replay(s.news, s.tickets, log, s.legacyMonths);
     }
-    if (/^price[012]$/.test(id)) {
-      const price = Number(id.at(-1));
-      if (price === s.price) return s;
-      // 同一个月的调价仅保留最终选择。
+    if (/^(price|shift)[012]$/.test(id)) {
+      const key = id.slice(0, -1);
+      const value = Number(id.at(-1));
+      if (value === s[key]) return s;
+      // 调价和排班互相独立，同月仅保留各自最终选择。
       const n = s.log.lastIndexOf('continue') + 1;
-      const log = [...s.log.slice(0, n), ...s.log.slice(n).filter((a) => !a.startsWith('price'))];
-      if (price !== (s.history.at(-1)?.price ?? 1)) log.push(id);
-      return { ...s, price, log };
+      const log = [...s.log.slice(0, n), ...s.log.slice(n).filter((a) => !a.startsWith(key))];
+      if (value !== (key === 'price' ? (s.history.at(-1)?.price ?? 1) : 0)) log.push(id);
+      return { ...s, [key]: value, log };
     }
     if (id === 'meeting') next = { ...s, phase: 'event' };
     else if (Object.hasOwn(projects, id) && !reason(s, id)) {
       const p = projects[id];
-      next = apply({ ...s, cash: s.cash - p.cost, plans: [...s.plans, id] }, p.effect);
+      const effect = isRelease(id) ? releaseEffect(s, id) : p.effect;
+      next = apply({ ...s, cash: s.cash - p.cost, plans: [...s.plans, id] }, effect);
+      if (isRelease(id)) {
+        if (id === 'pilot') next.pending = s.pending.slice(2);
+        next.releases = [
+          ...s.releases,
+          {
+            month: s.month,
+            model: next.model,
+            id,
+            cases: s.pending,
+            cleared: s.pending.length - next.pending.length,
+            reputation: next.reputation - s.reputation,
+            users: next.users - s.users,
+          },
+        ];
+      }
     }
   } else if (s.phase === 'event' && /^event[01]$/.test(id)) {
     const choice = Number(id.at(-1));
@@ -332,6 +396,7 @@ export function stepCompany(s, id) {
           month: s.month + 1,
           openCash: s.cash,
           plans: [],
+          shift: 0,
           choice: null,
           focus: newQuarter ? 0 : s.focus,
           phase: newQuarter ? 'strategy' : 'plan',
@@ -340,20 +405,49 @@ export function stepCompany(s, id) {
   return next ? { ...next, log: [...s.log, id] } : s;
 }
 
-function replay(news, tickets, log) {
-  let s = start(news, tickets);
+function replay(news, tickets, log, legacyMonths) {
+  let s = start(news, tickets, legacyMonths);
   for (const id of log) {
     if (id === 'undo') return null;
+    if (s.month <= legacyMonths && ['shift1', 'shift2', 'pilot', 'focus3'].includes(id))
+      return null;
     const next = stepCompany(s, id);
     if (next === s) return null;
     s = next;
   }
   return s;
 }
-export const snapshotCompany = ({ news, tickets, log }) => ({ v: 1, news, tickets, log });
+export const snapshotCompany = ({ news, tickets, log, legacyMonths }) => ({
+  v: 2,
+  news,
+  tickets,
+  log,
+  legacyMonths,
+});
+
+// 保留已经展示过的议题，只替换旧版未开会的季初议题。按原牌序选择，避免刷新重抽。
+function migrateMeetings(s) {
+  const news = s.news.slice();
+  const available = events.map((_, i) => i).filter((i) => events[i].source && !news.includes(i));
+  const firstUnseen = ['plan', 'strategy'].includes(s.phase) ? s.month : s.month + 1;
+  for (let i = 0; i < news.length; i += 3) {
+    if (i + 1 < firstUnseen || events[news[i]].source || !available.length) continue;
+    news[i] = available.splice(news[i] % available.length, 1)[0];
+  }
+  return { ...s, news };
+}
 export function restoreCompany(data) {
-  // 每月最多一次调价、两次投入及四步结算，另有三次季度选择。
-  if (!data || data.v !== 1 || !Array.isArray(data.log) || data.log.length > 12 * 7 + 3)
+  if (!data || ![1, 2].includes(data.v) || !Array.isArray(data.log) || data.log.length > 12 * 8 + 3)
+    return null;
+  const closed = data.log.filter((id) => id === 'ticket0' || id === 'ticket1').length;
+  const legacyMonths = data.v === 1 ? closed : data.legacyMonths;
+  if (!Number.isInteger(legacyMonths) || legacyMonths < 0 || legacyMonths > closed) return null;
+  if (
+    data.v === 1 &&
+    data.log.some(
+      (id) => typeof id !== 'string' || id.startsWith('shift') || id === 'pilot' || id === 'focus3',
+    )
+  )
     return null;
   for (const [arr, source] of [
     [data.news, events],
@@ -367,5 +461,6 @@ export function restoreCompany(data) {
     )
       return null;
   }
-  return replay(data.news, data.tickets, data.log);
+  const s = replay(data.news, data.tickets, data.log, legacyMonths);
+  return s && data.v === 1 ? migrateMeetings(s) : s;
 }
