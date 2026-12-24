@@ -10,7 +10,7 @@ export const brands = [
     motto: '全家桶里什么都有，就差你家工程师。',
   },
   {
-    name: 'ShallowSeek',
+    name: 'CheapSeek',
     product: 'CheapSeek-R1',
     specialty: 'price',
     motto: '别人追赶榜首，我们追赶小数点。',

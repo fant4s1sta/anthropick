@@ -35,19 +35,19 @@ export const headlines = [
   },
   {
     launch: [
-      'ShallowSeek 发布 CheapSeek-R1，整场发布会是张收据，背面印着技术报告。',
+      'CheapSeek 发布 CheapSeek-R1，整场发布会是张收据，背面印着技术报告。',
       '新版 CheapSeek-R1 主打精简推理，演示时刚问「能不能再短点」，屏幕上蹦出个「能」。',
-      'ShallowSeek 推出轻量版 CheapSeek-R1，现场烟雾由食堂蒸笼友情提供。',
+      'CheapSeek 推出轻量版 CheapSeek-R1，现场烟雾由食堂蒸笼友情提供。',
     ],
     price: [
       'CheapSeek-R1 再降价，财务申请换个计算器。现在这台总把单价显示成免费。',
-      'ShallowSeek 下调月费，做比价图的设计师正在向显微镜厂商询价。',
+      'CheapSeek 下调月费，做比价图的设计师正在向显微镜厂商询价。',
       'CheapSeek-R1 开打价格战，宣传单没换，摊主借了支笔把小数点往左挪。',
     ],
     poach: [
-      'ShallowSeek 找我方工程师面试，先算猎头抽成，再商量怎么平分。',
+      'CheapSeek 找我方工程师面试，先算猎头抽成，再商量怎么平分。',
       'CheapSeek-R1 团队向我方研发递来橄榄枝，说用不起昂贵的算力，想请个会省的。',
-      'ShallowSeek 约我方研发喝咖啡，备注「带工牌，蹭你们的员工价」。',
+      'CheapSeek 约我方研发喝咖啡，备注「带工牌，蹭你们的员工价」。',
     ],
   },
 ];

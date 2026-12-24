@@ -22,7 +22,7 @@ export function openGuide(openPanel, line) {
   for (const [title, body] of [
     [
       '市场份额与对手',
-      '点对手头像或「市场份额」查看四家公司的排名、产品和月费。份额按各家月活占比计算，上市按精确值判定。每家公司每季出手一次。CloseAI 偏爱发版，Giggle 爱挖人，ShallowSeek 主打低价。对手也会看你的定价和士气换招。',
+      '点对手头像或「市场份额」查看四家公司的排名、产品和月费。份额按各家月活占比计算，上市按精确值判定。每家公司每季出手一次。CloseAI 偏爱发版，Giggle 爱挖人，CheapSeek 主打低价。对手也会看你的定价和士气换招。',
     ],
     [
       '如何应对竞争',
